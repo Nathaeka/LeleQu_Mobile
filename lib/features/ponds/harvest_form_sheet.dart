@@ -111,19 +111,23 @@ class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
     final isManager = widget.currentUser.role == UserRole.manager;
 
     final consequence = _harvestType == HarvestType.partial
-        ? 'Periode tetap aktif dan hasil panen langsung disinkronkan ke stok tanpa duplikasi.'
+        ? 'Periode budidaya tetap berjalan dan estimasi populasi/berat kolam akan dikurangi sesuai hasil panen.'
         : isManager
-            ? 'Periode ${widget.activePeriod.periodNumber} akan ditutup (Selesai) dan kolam masuk status Pasca Panen.'
-            : 'Hasil panen penuh akan masuk antrean konfirmasi Admin/Manager sebelum periode ditutup.';
+            ? 'Periode ${widget.activePeriod.periodNumber} akan langsung ditutup (Selesai) dan kolam masuk status Pasca Panen.'
+            : 'Pengajuan panen seluruhnya akan dikirim ke Admin/Manager untuk konfirmasi penutupan periode.';
 
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Konfirmasi ${_harvestType.label}'),
+        title: Text(
+          _harvestType == HarvestType.full && !isManager
+              ? 'Konfirmasi Pengajuan Panen Seluruhnya'
+              : 'Konfirmasi ${_harvestType.label}',
+        ),
         content: Text(
           'Kolam: ${widget.pond.name} (Periode ${widget.activePeriod.periodNumber})\n'
           'Berat Panen: ${weightKg.toStringAsFixed(1)} kg\n'
-          'Jumlah Ekor: ${fishCount != null ? '$fishCount ekor' : 'Tidak diketahui'}\n\n'
+          'Jumlah Ekor: ${fishCount != null ? '$fishCount ekor' : 'Tidak dihitung'}\n\n'
           '$consequence',
         ),
         actions: [
@@ -133,7 +137,11 @@ class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Catat Panen'),
+            child: Text(
+              _harvestType == HarvestType.full && !isManager
+                  ? 'Ajukan Sekarang'
+                  : 'Catat Panen',
+            ),
           ),
         ],
       ),
@@ -164,7 +172,7 @@ class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
       SnackBar(
         content: Text(
           _harvestType == HarvestType.full && !isManager
-              ? 'Panen seluruhnya dicatat. Menunggu konfirmasi Manager.'
+              ? 'Pengajuan panen seluruhnya dikirim. Menunggu konfirmasi Manager untuk penutupan periode.'
               : '${_harvestType.label} berhasil dicatat dan disinkronkan ke stok.',
         ),
         backgroundColor: AppColors.primaryDarkGreen,
@@ -199,7 +207,7 @@ class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Catat Panen — ${widget.pond.name}',
+                'Pencatatan Panen — ${widget.pond.name}',
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -208,7 +216,7 @@ class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Periode ${widget.activePeriod.periodNumber} · Est. ${widget.activePeriod.estimatedFishCount} ekor (${widget.activePeriod.estimatedWeightKg.toStringAsFixed(1)} kg). Ikan mati tidak dicatat sebagai panen.',
+                'Periode ${widget.activePeriod.periodNumber} · Est. ${widget.activePeriod.estimatedFishCount} ekor (${widget.activePeriod.estimatedWeightKg.toStringAsFixed(1)} kg).',
                 style: const TextStyle(
                   fontSize: 12,
                   color: AppColors.textSecondary,
@@ -238,10 +246,10 @@ class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
                 ),
                 child: Text(
                   _harvestType == HarvestType.partial
-                      ? 'Panen Sebagian mengurangi estimasi populasi & berat kolam, sedangkan periode tetap aktif.'
+                      ? 'Panen Sebagian: Mencatat hasil panen bertahap sementara periode budidaya tetap jalan.'
                       : isManager
-                          ? 'Panen Seluruhnya akan mengonfirmasi hasil akhir, menutup periode menjadi Selesai, dan memindahkan kolam ke Pasca Panen.'
-                          : 'Panen Seluruhnya oleh Pegawai berstatus Menunggu Konfirmasi hingga diverifikasi Manager.',
+                          ? 'Panen Seluruhnya: Mengonfirmasi hasil akhir dan langsung menutup periode menjadi Selesai.'
+                          : 'Panen Seluruhnya: Diajukan ke Manager dan menunggu konfirmasi sebelum periode ditutup.',
                   style: TextStyle(
                     fontSize: 12,
                     color: _harvestType == HarvestType.full && !isManager
@@ -294,6 +302,15 @@ class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
                       decoration: const InputDecoration(
                         labelText: 'Jumlah Ekor (Opsional)',
                       ),
+                      validator: (v) {
+                        final raw = (v ?? '').trim();
+                        if (raw.isEmpty) return null;
+                        final parsed = int.tryParse(raw);
+                        if (parsed == null || parsed <= 0) {
+                          return 'Isi angka > 0';
+                        }
+                        return null;
+                      },
                     ),
                   ),
                 ],
@@ -303,14 +320,19 @@ class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
                 controller: _notesController,
                 maxLines: 2,
                 decoration: const InputDecoration(
-                  labelText: 'Keterangan Panen',
-                  hintText: 'Contoh: Sortir ukuran 8 ekor/kg untuk pengiriman...',
+                  labelText: 'Keterangan Panen (Opsional)',
+                  hintText:
+                      'Contoh: Sortir ukuran 8 ekor/kg untuk pengiriman...',
                 ),
               ),
               const SizedBox(height: 18),
               FilledButton(
                 onPressed: _submit,
-                child: Text('Simpan ${_harvestType.label}'),
+                child: Text(
+                  _harvestType == HarvestType.full && !isManager
+                      ? 'Ajukan Panen Seluruhnya'
+                      : 'Simpan ${_harvestType.label}',
+                ),
               ),
             ],
           ),

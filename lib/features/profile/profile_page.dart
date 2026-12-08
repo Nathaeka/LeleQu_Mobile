@@ -12,6 +12,36 @@ class ProfilePage extends StatelessWidget {
     required this.onLogout,
   });
 
+  Future<void> _confirmLogout(BuildContext context) async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Konfirmasi Keluar'),
+        content: const Text(
+          'Apakah Anda yakin ingin keluar dari akun ini?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.errorText,
+              foregroundColor: AppColors.white,
+            ),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldLogout == true) {
+      onLogout();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final initials = user.fullName
@@ -24,6 +54,7 @@ class ProfilePage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // Kartu Identitas Utama
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -34,13 +65,13 @@ class ProfilePage extends StatelessWidget {
           child: Row(
             children: [
               CircleAvatar(
-                radius: 28,
+                radius: 30,
                 backgroundColor: AppColors.primaryDarkGreen,
                 foregroundColor: AppColors.white,
                 child: Text(
                   initials,
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: 19,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -50,15 +81,25 @@ class ProfilePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      user.role.displayName,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primaryDarkGreen,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.mintSurface,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        user.role.displayName,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryDarkGreen,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 6),
                     Text(
                       user.fullName,
                       style: const TextStyle(
@@ -67,6 +108,7 @@ class ProfilePage extends StatelessWidget {
                         color: AppColors.textPrimary,
                       ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       user.jobTitle,
                       style: const TextStyle(
@@ -81,6 +123,8 @@ class ProfilePage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+
+        // Informasi Detail Akun
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
@@ -92,33 +136,121 @@ class ProfilePage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Detail Akun & Penugasan',
+                'Informasi Detail Akun',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+              _InfoRow(label: 'ID Akun', value: user.id),
+              const Divider(height: 20, color: AppColors.borderSoft),
+              _InfoRow(label: 'Nama Lengkap', value: user.fullName),
+              const Divider(height: 20, color: AppColors.borderSoft),
               _InfoRow(label: 'Username', value: user.username),
               const Divider(height: 20, color: AppColors.borderSoft),
-              _InfoRow(label: 'Hak Akses', value: user.role.displayName),
+              _InfoRow(label: 'Jabatan', value: user.jobTitle),
               const Divider(height: 20, color: AppColors.borderSoft),
               _InfoRow(
-                label: 'Kolam Tanggung Jawab',
-                value: user.assignedPondNames.isEmpty
-                    ? 'Seluruh kolam aktif'
-                    : user.assignedPondNames.join(', '),
-              ),
+                  label: 'Peran / Hak Akses', value: user.role.displayName),
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
+
+        // Daftar Kolam Tanggung Jawab
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.borderSoft),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Daftar Kolam Tanggung Jawab',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    '${user.assignedPondNames.length} Kolam',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryDarkGreen,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (user.assignedPondNames.isEmpty)
+                const Text(
+                  'Belum ada kolam yang ditugaskan.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
+                )
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: user.assignedPondNames
+                      .map(
+                        (pondName) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.softGreenBackground,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppColors.borderSoft),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.water_drop_rounded,
+                                size: 16,
+                                color: AppColors.primaryDarkGreen,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                pondName,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+
+        // Tombol Keluar (Logout)
         FilledButton.icon(
-          onPressed: onLogout,
+          onPressed: () => _confirmLogout(context),
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.errorText,
             foregroundColor: AppColors.white,
+            minimumSize: const Size.fromHeight(48),
           ),
           icon: const Icon(Icons.logout_rounded),
           label: const Text('Keluar dari Akun'),
@@ -139,23 +271,27 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: AppColors.textSecondary,
+        SizedBox(
+          width: 135,
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
           ),
         ),
-        const SizedBox(height: 3),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
           ),
         ),
       ],
