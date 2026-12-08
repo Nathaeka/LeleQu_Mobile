@@ -1,0 +1,321 @@
+import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
+import '../../models/cultivation_period_model.dart';
+import '../../models/harvest_record_model.dart';
+import '../../models/pond_model.dart';
+import '../../models/user_model.dart';
+import 'pond_state.dart';
+
+Future<void> showHarvestFormSheet({
+  required BuildContext context,
+  required UserModel currentUser,
+  required PondMonitoringController controller,
+  required Pond pond,
+  required CultivationPeriod activePeriod,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (ctx) => _HarvestFormSheetBody(
+      currentUser: currentUser,
+      controller: controller,
+      pond: pond,
+      activePeriod: activePeriod,
+    ),
+  );
+}
+
+class _HarvestFormSheetBody extends StatefulWidget {
+  final UserModel currentUser;
+  final PondMonitoringController controller;
+  final Pond pond;
+  final CultivationPeriod activePeriod;
+
+  const _HarvestFormSheetBody({
+    required this.currentUser,
+    required this.controller,
+    required this.pond,
+    required this.activePeriod,
+  });
+
+  @override
+  State<_HarvestFormSheetBody> createState() => _HarvestFormSheetBodyState();
+}
+
+class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
+  final _formKey = GlobalKey<FormState>();
+  HarvestType _harvestType = HarvestType.partial;
+  DateTime _harvestDate = DateTime.now();
+  late TextEditingController _weightController;
+  late TextEditingController _fishCountController;
+  late TextEditingController _notesController;
+
+  @override
+  void initState() {
+    super.initState();
+    _weightController = TextEditingController();
+    _fishCountController = TextEditingController();
+    _notesController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _weightController.dispose();
+    _fishCountController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDateTime() async {
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: _harvestDate,
+      firstDate: DateTime(2025),
+      lastDate: DateTime(2030),
+    );
+    if (pickedDate == null || !mounted) return;
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_harvestDate),
+    );
+    if (pickedTime == null || !mounted) return;
+    setState(() {
+      _harvestDate = DateTime(
+        pickedDate.year,
+        pickedDate.month,
+        pickedDate.day,
+        pickedTime.hour,
+        pickedTime.minute,
+      );
+    });
+  }
+
+  String _formatDateTime(DateTime dt) {
+    final d = dt.day.toString().padLeft(2, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final h = dt.hour.toString().padLeft(2, '0');
+    final min = dt.minute.toString().padLeft(2, '0');
+    return '$d/$m/${dt.year} $h:$min';
+  }
+
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final weightKg =
+        double.parse(_weightController.text.replaceAll(',', '.').trim());
+    final rawFish = _fishCountController.text.trim();
+    final fishCount = rawFish.isEmpty ? null : int.tryParse(rawFish);
+    final isManager = widget.currentUser.role == UserRole.manager;
+
+    final consequence = _harvestType == HarvestType.partial
+        ? 'Periode tetap aktif dan hasil panen langsung disinkronkan ke stok tanpa duplikasi.'
+        : isManager
+            ? 'Periode ${widget.activePeriod.periodNumber} akan ditutup (Selesai) dan kolam masuk status Pasca Panen.'
+            : 'Hasil panen penuh akan masuk antrean konfirmasi Admin/Manager sebelum periode ditutup.';
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Konfirmasi ${_harvestType.label}'),
+        content: Text(
+          'Kolam: ${widget.pond.name} (Periode ${widget.activePeriod.periodNumber})\n'
+          'Berat Panen: ${weightKg.toStringAsFixed(1)} kg\n'
+          'Jumlah Ekor: ${fishCount != null ? '$fishCount ekor' : 'Tidak diketahui'}\n\n'
+          '$consequence',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Catat Panen'),
+          ),
+        ],
+      ),
+    );
+
+    if (ok != true || !mounted) return;
+
+    final error = widget.controller.recordHarvest(
+      actor: widget.currentUser,
+      pondId: widget.pond.id,
+      harvestType: _harvestType,
+      harvestDate: _harvestDate,
+      fishCount: fishCount,
+      weightKg: weightKg,
+      notes: _notesController.text.trim(),
+    );
+
+    if (!mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error), backgroundColor: AppColors.errorText),
+      );
+      return;
+    }
+
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _harvestType == HarvestType.full && !isManager
+              ? 'Panen seluruhnya dicatat. Menunggu konfirmasi Manager.'
+              : '${_harvestType.label} berhasil dicatat dan disinkronkan ke stok.',
+        ),
+        backgroundColor: AppColors.primaryDarkGreen,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final isManager = widget.currentUser.role == UserRole.manager;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.borderSoft,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Catat Panen — ${widget.pond.name}',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Periode ${widget.activePeriod.periodNumber} · Est. ${widget.activePeriod.estimatedFishCount} ekor (${widget.activePeriod.estimatedWeightKg.toStringAsFixed(1)} kg). Ikan mati tidak dicatat sebagai panen.',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<HarvestType>(
+                value: _harvestType,
+                decoration: const InputDecoration(labelText: 'Jenis Panen'),
+                items: HarvestType.values
+                    .map(
+                      (t) => DropdownMenuItem(value: t, child: Text(t.label)),
+                    )
+                    .toList(),
+                onChanged: (val) {
+                  if (val != null) setState(() => _harvestType = val);
+                },
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: _harvestType == HarvestType.full && !isManager
+                      ? AppColors.warningBackground
+                      : AppColors.mintSurface,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _harvestType == HarvestType.partial
+                      ? 'Panen Sebagian mengurangi estimasi populasi & berat kolam, sedangkan periode tetap aktif.'
+                      : isManager
+                          ? 'Panen Seluruhnya akan mengonfirmasi hasil akhir, menutup periode menjadi Selesai, dan memindahkan kolam ke Pasca Panen.'
+                          : 'Panen Seluruhnya oleh Pegawai berstatus Menunggu Konfirmasi hingga diverifikasi Manager.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: _harvestType == HarvestType.full && !isManager
+                        ? AppColors.warningText
+                        : AppColors.primaryDarkGreen,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              InkWell(
+                onTap: _pickDateTime,
+                borderRadius: BorderRadius.circular(14),
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: 'Tanggal & Waktu Panen',
+                    suffixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+                  ),
+                  child: Text(_formatDateTime(_harvestDate)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _weightController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Berat Panen (kg)',
+                      ),
+                      validator: (v) {
+                        final parsed = double.tryParse(
+                          (v ?? '').replaceAll(',', '.').trim(),
+                        );
+                        if (parsed == null || parsed <= 0) {
+                          return 'Isi berat > 0';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _fishCountController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Jumlah Ekor (Opsional)',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _notesController,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Keterangan Panen',
+                  hintText: 'Contoh: Sortir ukuran 8 ekor/kg untuk pengiriman...',
+                ),
+              ),
+              const SizedBox(height: 18),
+              FilledButton(
+                onPressed: _submit,
+                child: Text('Simpan ${_harvestType.label}'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

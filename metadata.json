@@ -1,0 +1,6 @@
+{
+  "name": "LeleQu — Sistem Manajemen dan Monitoring Budidaya Ikan Lele",
+  "description": "Aplikasi manajemen operasional budidaya ikan lele mencakup monitoring kualitas air kolam, stok ikan, pesanan pelanggan, laporan pendapatan, riwayat aktivitas, dan hak akses berbasis peran.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
