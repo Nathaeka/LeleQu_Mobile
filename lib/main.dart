@@ -1,28 +1,66 @@
 import 'package:flutter/material.dart';
-import 'core/theme/apptheme.dart';
-import 'shared/navigation/main_wrapper.dart';
+import 'core/theme/app_theme.dart';
+import 'screens/auth/login_page.dart';
+import 'models/user_model.dart';
+import 'core/navigation/app_shell.dart';
 
 void main() {
-  // Memastikan binding Flutter sudah siap sebelum render widget
-  WidgetsFlutterBinding.ensureInitialized();
-  
   runApp(const LeleQuApp());
 }
 
-class LeleQuApp extends StatelessWidget {
+class _DirectNoIndicatorScrollBehavior extends MaterialScrollBehavior {
+  const _DirectNoIndicatorScrollBehavior();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const ClampingScrollPhysics();
+  }
+}
+
+class LeleQuApp extends StatefulWidget {
   const LeleQuApp({super.key});
+
+  @override
+  State<LeleQuApp> createState() => _LeleQuAppState();
+}
+
+class _LeleQuAppState extends State<LeleQuApp> {
+  UserModel? _currentUser;
+
+  void _handleLoginSuccess(UserModel user) {
+    setState(() {
+      _currentUser = user;
+    });
+  }
+
+  void _handleLogout() {
+    setState(() {
+      _currentUser = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'LeleQu',
       debugShowCheckedModeBanner: false,
-      
-      // Menerapkan tema warna dan tipografi LeleQu
       theme: AppTheme.lightTheme,
-      
-      // Mengarahkan tampilan awal ke Bottom Navigation Wrapper
-      home: const MainNavigationWrapper(),
+      scrollBehavior: const _DirectNoIndicatorScrollBehavior(),
+      home: _currentUser == null
+          ? LoginPage(onLoginSuccess: _handleLoginSuccess)
+          : AppShell(
+              currentUser: _currentUser!,
+              onLogout: _handleLogout,
+            ),
     );
   }
 }
