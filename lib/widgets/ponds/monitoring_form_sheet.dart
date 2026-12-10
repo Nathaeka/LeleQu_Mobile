@@ -61,6 +61,37 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
   late TextEditingController _mortalityController;
   late TextEditingController _notesController;
 
+  static const _waterConditions = [
+    'Jernih Hijau',
+    'Keruh Ringan',
+    'Keruh Pekat',
+  ];
+  static const _waterCleanlinessOptions = [
+    'Bersih',
+    'Cukup Bersih',
+    'Perlu Pengurasan',
+  ];
+  static const _fishActivities = [
+    'Aktif Merata',
+    'Kurang Aktif',
+    'Lemas / Mengambang',
+  ];
+  static const _fishAppetites = [
+    'Sangat Baik',
+    'Menurun',
+    'Tidak Mau Makan',
+  ];
+  static const _feedResponses = [
+    'Responsif Cepat',
+    'Lambat Merespons',
+    'Tidak Merespons',
+  ];
+  static const _physicalConditions = [
+    'Sehat & Mulus',
+    'Luka Ringan / Sirip Rusak',
+    'Bercak / Jamur',
+  ];
+
   String _waterCondition = 'Jernih Hijau';
   String _waterCleanliness = 'Bersih';
   String _fishActivity = 'Aktif Merata';
@@ -68,6 +99,10 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
   String _feedResponse = 'Responsif Cepat';
   String _physicalCondition = 'Sehat & Mulus';
   PondStatus _resultStatus = PondStatus.normal;
+
+  String _sanitizeOption(String value, List<String> options) {
+    return options.contains(value) ? value : options.first;
+  }
 
   @override
   void initState() {
@@ -113,20 +148,32 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
     );
 
     if (editing != null) {
-      _waterCondition = editing.waterCondition;
-      _waterCleanliness = editing.waterCleanliness;
-      _fishActivity = editing.fishActivity;
-      _fishAppetite = editing.fishAppetite;
-      _feedResponse = editing.feedResponse;
-      _physicalCondition = editing.physicalCondition;
+      _waterCondition = _sanitizeOption(editing.waterCondition, _waterConditions);
+      _waterCleanliness =
+          _sanitizeOption(editing.waterCleanliness, _waterCleanlinessOptions);
+      _fishActivity = _sanitizeOption(editing.fishActivity, _fishActivities);
+      _fishAppetite = _sanitizeOption(editing.fishAppetite, _fishAppetites);
+      _feedResponse = _sanitizeOption(editing.feedResponse, _feedResponses);
+      _physicalCondition =
+          _sanitizeOption(editing.physicalCondition, _physicalConditions);
       _resultStatus = editing.resultStatus;
     } else if (defaultPond != null) {
-      _waterCondition = defaultPond.waterClarity;
-      _waterCleanliness = defaultPond.waterCleanliness;
-      _fishActivity = defaultPond.fishActivity;
-      _fishAppetite = defaultPond.fishAppetite;
-      _feedResponse = defaultPond.feedResponse;
-      _physicalCondition = defaultPond.physicalCondition;
+      _waterCondition =
+          _sanitizeOption(defaultPond.waterClarity, _waterConditions);
+      _waterCleanliness = _sanitizeOption(
+        defaultPond.waterCleanliness,
+        _waterCleanlinessOptions,
+      );
+      _fishActivity =
+          _sanitizeOption(defaultPond.fishActivity, _fishActivities);
+      _fishAppetite =
+          _sanitizeOption(defaultPond.fishAppetite, _fishAppetites);
+      _feedResponse =
+          _sanitizeOption(defaultPond.feedResponse, _feedResponses);
+      _physicalCondition = _sanitizeOption(
+        defaultPond.physicalCondition,
+        _physicalConditions,
+      );
       _resultStatus = defaultPond.status;
     }
   }
@@ -469,7 +516,7 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                     value: _waterCondition,
                     decoration:
                         const InputDecoration(labelText: 'Warna / Kejernihan Air'),
-                    items: const ['Jernih Hijau', 'Keruh Ringan', 'Keruh Pekat']
+                    items: _waterConditions
                         .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                         .toList(),
                     onChanged: (val) {
@@ -480,7 +527,7 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                   DropdownButtonFormField<String>(
                     value: _waterCleanliness,
                     decoration: const InputDecoration(labelText: 'Kebersihan Air'),
-                    items: const ['Bersih', 'Cukup Bersih', 'Perlu Pengurasan']
+                    items: _waterCleanlinessOptions
                         .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                         .toList(),
                     onChanged: (val) {
@@ -491,11 +538,9 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                   DropdownButtonFormField<String>(
                     value: _fishActivity,
                     decoration: const InputDecoration(labelText: 'Aktivitas Ikan'),
-                    items: const [
-                      'Aktif Merata',
-                      'Kurang Aktif',
-                      'Lemas / Mengambang',
-                    ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+                    items: _fishActivities
+                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                        .toList(),
                     onChanged: (val) {
                       if (val != null) setState(() => _fishActivity = val);
                     },
@@ -504,7 +549,7 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                   DropdownButtonFormField<String>(
                     value: _fishAppetite,
                     decoration: const InputDecoration(labelText: 'Nafsu Makan Ikan'),
-                    items: const ['Sangat Baik', 'Menurun', 'Tidak Mau Makan']
+                    items: _fishAppetites
                         .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                         .toList(),
                     onChanged: (val) {
@@ -516,11 +561,9 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                     value: _feedResponse,
                     decoration:
                         const InputDecoration(labelText: 'Respons Pemberian Pakan'),
-                    items: const [
-                      'Responsif Cepat',
-                      'Lambat Merespons',
-                      'Tidak Merespons',
-                    ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+                    items: _feedResponses
+                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                        .toList(),
                     onChanged: (val) {
                       if (val != null) setState(() => _feedResponse = val);
                     },
@@ -529,11 +572,9 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                   DropdownButtonFormField<String>(
                     value: _physicalCondition,
                     decoration: const InputDecoration(labelText: 'Kondisi Fisik Ikan'),
-                    items: const [
-                      'Sehat & Mulus',
-                      'Luka Ringan / Sirip Rusak',
-                      'Bercak / Jamur',
-                    ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+                    items: _physicalConditions
+                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                        .toList(),
                     onChanged: (val) {
                       if (val != null) setState(() => _physicalCondition = val);
                     },

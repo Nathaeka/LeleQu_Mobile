@@ -36,7 +36,7 @@ class MoreMenuPage extends StatelessWidget {
           onTap: () {
             Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => Scaffold(
+                builder: (routeContext) => Scaffold(
                   appBar: AppBar(
                     title: const Text('Profil Akun'),
                     bottom: PreferredSize(
@@ -44,7 +44,14 @@ class MoreMenuPage extends StatelessWidget {
                       child: Container(height: 1, color: AppColors.borderSoft),
                     ),
                   ),
-                  body: ProfilePage(user: user, onLogout: onLogout),
+                  body: ProfilePage(
+                    user: user,
+                    onLogout: () {
+                      Navigator.of(routeContext)
+                          .popUntil((route) => route.isFirst);
+                      onLogout();
+                    },
+                  ),
                 ),
               ),
             );
