@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
-import 'features/auth/login_page.dart';
+import 'screens/auth/login_page.dart';
 import 'models/user_model.dart';
-import 'navigation/app_shell.dart';
+import 'core/navigation/app_shell.dart';
 
 void main() {
   runApp(const LeleQuApp());
