@@ -25,13 +25,10 @@ class _MainNavigationWrapperState extends State<MainNavigationWrapper> {
   @override
   Widget build(BuildContext context) {
     final List<Widget> pages = [
-      DashboardPage(
-        onNavigateToStock: () => _onItemTapped(1),
-        onNavigateToOrders: () => _onItemTapped(2),
-      ),
+      DashboardPage(onNavigateToOrders: () => _onItemTapped(2)),
       const StockPage(),
       const OrdersPage(),
-      const IncomePage(),
+      IncomePage(isActive: _selectedIndex == 3),
       const HistoryPage(),
     ];
 

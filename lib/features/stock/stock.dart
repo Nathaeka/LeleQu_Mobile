@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-
 import '../../shared/widgets/lelequ_app_bar.dart';
+import 'add_stock_page.dart';
 
 class StockPage extends StatefulWidget {
   const StockPage({super.key});
@@ -11,6 +11,8 @@ class StockPage extends StatefulWidget {
 
 class _StockPageState extends State<StockPage> {
   String _selectedFilter = 'Semua';
+  int _currentStock = 125;
+  int _totalStockIn = 200;
 
   final List<Map<String, dynamic>> _activities = [
     {
@@ -47,7 +49,30 @@ class _StockPageState extends State<StockPage> {
     },
   ];
 
-  void _showStockFormModal(bool isStockIn) {
+  Future<void> _openAddStockPage() async {
+    final result = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(builder: (_) => AddStockPage(currentStock: _currentStock)),
+    );
+
+    if (result != null) {
+      final int added = result['weight'] ?? 0;
+      setState(() {
+        _currentStock += added;
+        _totalStockIn += added;
+        _activities.insert(0, {
+          'title': result['title'] ?? 'Stok Masuk Baru',
+          'type': 'Stok Masuk',
+          'date': 'Baru saja',
+          'weight': '+$added kg',
+          'isIn': true,
+          'icon': Icons.add,
+        });
+      });
+    }
+  }
+
+  void _showStockOutDialog() {
     final titleCtrl = TextEditingController();
     final weightCtrl = TextEditingController();
 
@@ -58,29 +83,20 @@ class _StockPageState extends State<StockPage> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          MediaQuery.of(ctx).viewInsets.bottom + 20,
-        ),
+        padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              isStockIn ? 'Catat Stok Masuk' : 'Catat Stok Keluar',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF14452F),
-              ),
+            const Text(
+              'Catat Stok Keluar',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF14452F)),
             ),
             const SizedBox(height: 14),
             TextField(
               controller: titleCtrl,
               decoration: const InputDecoration(
-                labelText: 'Keterangan (mis. Panen Kolam A2)',
+                labelText: 'Keterangan (mis. Penjualan Langsung)',
                 border: OutlineInputBorder(),
               ),
             ),
@@ -98,16 +114,17 @@ class _StockPageState extends State<StockPage> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () {
-                  if (titleCtrl.text.isNotEmpty && weightCtrl.text.isNotEmpty) {
+                  final int w = int.tryParse(weightCtrl.text) ?? 0;
+                  if (titleCtrl.text.isNotEmpty && w > 0) {
                     setState(() {
+                      _currentStock = (_currentStock - w).clamp(0, 99999);
                       _activities.insert(0, {
                         'title': titleCtrl.text,
-                        'type': isStockIn ? 'Stok Masuk' : 'Stok Keluar',
+                        'type': 'Stok Keluar',
                         'date': 'Hari ini',
-                        'weight':
-                            '${isStockIn ? '+' : '-'}${weightCtrl.text} kg',
-                        'isIn': isStockIn,
-                        'icon': isStockIn ? Icons.add : Icons.north_east,
+                        'weight': '-$w kg',
+                        'isIn': false,
+                        'icon': Icons.north_east,
                       });
                     });
                     Navigator.pop(ctx);
@@ -118,7 +135,7 @@ class _StockPageState extends State<StockPage> {
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                child: const Text('Simpan Catatan Stok'),
+                child: const Text('Simpan Stok Keluar'),
               ),
             ),
           ],
@@ -144,11 +161,7 @@ class _StockPageState extends State<StockPage> {
           children: [
             const Text(
               'Manajemen Stok',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF14452F),
-              ),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF14452F)),
             ),
             const Text(
               'Pantau stok ikan lele secara real-time',
@@ -175,35 +188,21 @@ class _StockPageState extends State<StockPage> {
                     children: [
                       const Text(
                         'STOK FISIK TERSEDIA',
-                        style: TextStyle(
-                          color: Color(0xFFCDE8D8),
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: TextStyle(color: Color(0xFFCDE8D8), fontSize: 11, fontWeight: FontWeight.bold),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: const Color(0xFFBDF5C8),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Row(
                           children: [
-                            CircleAvatar(
-                              radius: 3,
-                              backgroundColor: Color(0xFF14452F),
-                            ),
+                            CircleAvatar(radius: 3, backgroundColor: Color(0xFF14452F)),
                             SizedBox(width: 5),
                             Text(
                               'Siap Jual',
-                              style: TextStyle(
-                                color: Color(0xFF14452F),
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: TextStyle(color: Color(0xFF14452F), fontSize: 10, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -211,27 +210,13 @@ class _StockPageState extends State<StockPage> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Row(
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Text(
-                        '125',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 34,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(width: 4),
-                      Text(
-                        'kg',
-                        style: TextStyle(
-                          color: Color(0xFFCDE8D8),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      Text('$_currentStock', style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.bold)),
+                      const SizedBox(width: 4),
+                      const Text('kg', style: TextStyle(color: Color(0xFFCDE8D8), fontSize: 16, fontWeight: FontWeight.w600)),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -244,42 +229,19 @@ class _StockPageState extends State<StockPage> {
                             color: Colors.white.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Column(
+                          child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
+                              const Row(
                                 children: [
-                                  Icon(
-                                    Icons.south_east,
-                                    color: Color(0xFF9DF0B5),
-                                    size: 14,
-                                  ),
+                                  Icon(Icons.south_east, color: Color(0xFF9DF0B5), size: 14),
                                   SizedBox(width: 4),
-                                  Text(
-                                    'Stok Masuk',
-                                    style: TextStyle(
-                                      color: Color(0xFFD5EFE0),
-                                      fontSize: 11,
-                                    ),
-                                  ),
+                                  Text('Stok Masuk', style: TextStyle(color: Color(0xFFD5EFE0), fontSize: 11)),
                                 ],
                               ),
-                              SizedBox(height: 4),
-                              Text(
-                                '200 kg',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                '+ Panen & bibit bln ini',
-                                style: TextStyle(
-                                  color: Color(0xFF9DF0B5),
-                                  fontSize: 10,
-                                ),
-                              ),
+                              const SizedBox(height: 4),
+                              Text('$_totalStockIn kg', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                              const Text('+ Panen & bibit bln ini', style: TextStyle(color: Color(0xFF9DF0B5), fontSize: 10)),
                             ],
                           ),
                         ),
@@ -297,37 +259,14 @@ class _StockPageState extends State<StockPage> {
                             children: [
                               Row(
                                 children: [
-                                  Icon(
-                                    Icons.north_east,
-                                    color: Color(0xFFFFD5B8),
-                                    size: 14,
-                                  ),
+                                  Icon(Icons.north_east, color: Color(0xFFFFD5B8), size: 14),
                                   SizedBox(width: 4),
-                                  Text(
-                                    'Stok Keluar',
-                                    style: TextStyle(
-                                      color: Color(0xFFD5EFE0),
-                                      fontSize: 11,
-                                    ),
-                                  ),
+                                  Text('Stok Keluar', style: TextStyle(color: Color(0xFFD5EFE0), fontSize: 11)),
                                 ],
                               ),
                               SizedBox(height: 4),
-                              Text(
-                                '75 kg',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                '- Penjualan bln ini',
-                                style: TextStyle(
-                                  color: Color(0xFFFFD5B8),
-                                  fontSize: 10,
-                                ),
-                              ),
+                              Text('75 kg', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                              Text('- Penjualan bln ini', style: TextStyle(color: Color(0xFFFFD5B8), fontSize: 10)),
                             ],
                           ),
                         ),
@@ -344,42 +283,29 @@ class _StockPageState extends State<StockPage> {
               children: [
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => _showStockFormModal(true),
+                    onPressed: _openAddStockPage,
                     icon: const Icon(Icons.add_box_outlined, size: 18),
-                    label: const Text(
-                      'Stok Masuk',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                    label: const Text('Stok Masuk', style: TextStyle(fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF113D29),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => _showStockFormModal(false),
-                    icon: const Icon(
-                      Icons.indeterminate_check_box_outlined,
-                      size: 18,
-                    ),
-                    label: const Text(
-                      'Catat Keluar',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                    onPressed: _showStockOutDialog,
+                    icon: const Icon(Icons.indeterminate_check_box_outlined, size: 18),
+                    label: const Text('Catat Keluar', style: TextStyle(fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFFE5D4),
                       foregroundColor: const Color(0xFF8C3B14),
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                   ),
                 ),
@@ -397,11 +323,7 @@ class _StockPageState extends State<StockPage> {
                     SizedBox(width: 6),
                     Text(
                       'Aktivitas Stok Terbaru',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF14452F),
-                      ),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF14452F)),
                     ),
                   ],
                 ),
@@ -424,15 +346,11 @@ class _StockPageState extends State<StockPage> {
                     selectedColor: const Color(0xFF14452F),
                     backgroundColor: const Color(0xFFE5EFE9),
                     labelStyle: TextStyle(
-                      color: isSelected
-                          ? Colors.white
-                          : const Color(0xFF14452F),
+                      color: isSelected ? Colors.white : const Color(0xFF14452F),
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                     side: BorderSide.none,
                   ),
                 );
@@ -456,16 +374,12 @@ class _StockPageState extends State<StockPage> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: isIn
-                            ? const Color(0xFFD6F7DF)
-                            : const Color(0xFFFFE8D9),
+                        color: isIn ? const Color(0xFFD6F7DF) : const Color(0xFFFFE8D9),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         item['icon'],
-                        color: isIn
-                            ? const Color(0xFF1B6B3A)
-                            : const Color(0xFFC2541E),
+                        color: isIn ? const Color(0xFF1B6B3A) : const Color(0xFFC2541E),
                         size: 20,
                       ),
                     ),
@@ -476,32 +390,20 @@ class _StockPageState extends State<StockPage> {
                         children: [
                           Text(
                             item['title'],
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: Color(0xFF14452F),
-                            ),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF14452F)),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             '${item['type']} • ${item['date']}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Colors.black54,
-                            ),
+                            style: const TextStyle(fontSize: 11, color: Colors.black54),
                           ),
                         ],
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: isIn
-                            ? const Color(0xFFBDF5C8)
-                            : const Color(0xFFFFE5D4),
+                        color: isIn ? const Color(0xFFBDF5C8) : const Color(0xFFFFE5D4),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -509,9 +411,7 @@ class _StockPageState extends State<StockPage> {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
-                          color: isIn
-                              ? const Color(0xFF14452F)
-                              : const Color(0xFFB54714),
+                          color: isIn ? const Color(0xFF14452F) : const Color(0xFFB54714),
                         ),
                       ),
                     ),
@@ -541,30 +441,19 @@ class _StockPageState extends State<StockPage> {
                           SizedBox(width: 6),
                           Text(
                             'Formulir Cepat',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF14452F),
-                            ),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF14452F)),
                           ),
                         ],
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: const Color(0xFFBDF5C8),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(
                           'Instan',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF14452F),
-                          ),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF14452F)),
                         ),
                       ),
                     ],
@@ -578,19 +467,14 @@ class _StockPageState extends State<StockPage> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
-                      onPressed: () => _showStockFormModal(true),
+                      onPressed: _openAddStockPage,
                       icon: const Icon(Icons.playlist_add, size: 18),
-                      label: const Text(
-                        'Buka Formulir Catat Stok',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                      label: const Text('Buka Formulir Catat Stok', style: TextStyle(fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF184D35),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                     ),
                   ),

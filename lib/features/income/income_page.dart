@@ -3,14 +3,44 @@ import 'package:flutter/material.dart';
 import '../../shared/widgets/lelequ_app_bar.dart';
 
 class IncomePage extends StatefulWidget {
-  const IncomePage({super.key});
+  final bool isActive;
+
+  const IncomePage({super.key, this.isActive = true});
 
   @override
   State<IncomePage> createState() => _IncomePageState();
 }
 
-class _IncomePageState extends State<IncomePage> {
+class _IncomePageState extends State<IncomePage>
+    with SingleTickerProviderStateMixin {
   String _selectedPeriod = 'Semua';
+  late final AnimationController _chartController;
+
+  @override
+  void initState() {
+    super.initState();
+    _chartController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    if (widget.isActive) {
+      _chartController.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant IncomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _chartController.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _chartController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +100,10 @@ class _IncomePageState extends State<IncomePage> {
                   final isSelected = _selectedPeriod == tab;
                   return Expanded(
                     child: GestureDetector(
-                      onTap: () => setState(() => _selectedPeriod = tab),
+                      onTap: () {
+                        setState(() => _selectedPeriod = tab);
+                        _chartController.forward(from: 0.0);
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         alignment: Alignment.center,
@@ -182,7 +215,7 @@ class _IncomePageState extends State<IncomePage> {
             ),
             const SizedBox(height: 14),
 
-            // Kartu Tren Mingguan
+            // Kartu Tren Mingguan dengan Animasi
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -237,15 +270,51 @@ class _IncomePageState extends State<IncomePage> {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      _buildBarItem('30jt', 'Mgg 1', 82, false),
-                      _buildBarItem('20jt', 'Mgg 2', 78, false),
-                      _buildBarItem('11jt', 'Mgg 3', 88, true),
-                      _buildBarItem('25jt', 'Mgg 4', 82, false),
-                    ],
+                  SizedBox(
+                    height: 135,
+                    child: AnimatedBuilder(
+                      animation: _chartController,
+                      builder: (context, _) {
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _buildAnimatedBar(
+                              '30jt',
+                              'Mgg 1',
+                              82,
+                              false,
+                              0.0,
+                              0.65,
+                            ),
+                            _buildAnimatedBar(
+                              '20jt',
+                              'Mgg 2',
+                              78,
+                              false,
+                              0.12,
+                              0.78,
+                            ),
+                            _buildAnimatedBar(
+                              '11jt',
+                              'Mgg 3',
+                              88,
+                              true,
+                              0.24,
+                              0.90,
+                            ),
+                            _buildAnimatedBar(
+                              '25jt',
+                              'Mgg 4',
+                              82,
+                              false,
+                              0.36,
+                              1.0,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -414,26 +483,37 @@ class _IncomePageState extends State<IncomePage> {
     );
   }
 
-  Widget _buildBarItem(
+  Widget _buildAnimatedBar(
     String topLabel,
     String bottomLabel,
-    double height,
+    double targetHeight,
     bool isHighlighted,
+    double startInterval,
+    double endInterval,
   ) {
+    final double progress = CurvedAnimation(
+      parent: _chartController,
+      curve: Interval(startInterval, endInterval, curve: Curves.easeOutBack),
+    ).value.clamp(0.0, 1.15);
+
     return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        Text(
-          topLabel,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isHighlighted ? FontWeight.bold : FontWeight.normal,
-            color: const Color(0xFF14452F),
+        Opacity(
+          opacity: progress.clamp(0.0, 1.0),
+          child: Text(
+            topLabel,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: isHighlighted ? FontWeight.bold : FontWeight.normal,
+              color: const Color(0xFF14452F),
+            ),
           ),
         ),
         const SizedBox(height: 6),
         Container(
           width: 34,
-          height: height,
+          height: (targetHeight * progress).clamp(4.0, 96.0),
           decoration: BoxDecoration(
             color: isHighlighted
                 ? const Color(0xFF1B6B3A)

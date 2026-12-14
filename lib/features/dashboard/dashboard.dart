@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../../shared/widgets/lelequ_app_bar.dart';
 
 class DashboardPage extends StatelessWidget {
-  final VoidCallback? onNavigateToStock;
   final VoidCallback? onNavigateToOrders;
 
-  const DashboardPage({
-    super.key,
-    this.onNavigateToStock,
-    this.onNavigateToOrders,
-  });
+  const DashboardPage({super.key, this.onNavigateToOrders});
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +47,11 @@ class DashboardPage extends StatelessWidget {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.account_balance_wallet_outlined, color: Color(0xFFA3E4B7), size: 16),
+                          Icon(
+                            Icons.account_balance_wallet_outlined,
+                            color: Color(0xFFA3E4B7),
+                            size: 16,
+                          ),
                           SizedBox(width: 6),
                           Text(
                             'PENDAPATAN BULAN INI',
@@ -65,12 +65,19 @@ class DashboardPage extends StatelessWidget {
                         ],
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.trending_up, color: Color(0xFF9DF0B5), size: 15),
+                        child: const Icon(
+                          Icons.trending_up,
+                          color: Color(0xFF9DF0B5),
+                          size: 15,
+                        ),
                       ),
                     ],
                   ),
@@ -97,12 +104,19 @@ class DashboardPage extends StatelessWidget {
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.info_outline, color: Color(0xFFA3E4B7), size: 16),
+                        Icon(
+                          Icons.info_outline,
+                          color: Color(0xFFA3E4B7),
+                          size: 16,
+                        ),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Pendapatan kotor penjualan, belum termasuk pakan & operasional.',
-                            style: TextStyle(color: Color(0xFFD5EFE0), fontSize: 11),
+                            style: TextStyle(
+                              color: Color(0xFFD5EFE0),
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ],
@@ -135,17 +149,28 @@ class DashboardPage extends StatelessWidget {
                                 color: Colors.white.withValues(alpha: 0.6),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.inventory_2_outlined, size: 18, color: Color(0xFF14452F)),
+                              child: const Icon(
+                                Icons.inventory_2_outlined,
+                                size: 18,
+                                color: Color(0xFF14452F),
+                              ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFF1D6B3B),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: const Text(
                                 'Siap Panen',
-                                style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
@@ -153,7 +178,11 @@ class DashboardPage extends StatelessWidget {
                         const SizedBox(height: 14),
                         const Text(
                           'STOK TERSEDIA',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF285E3D)),
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF285E3D),
+                          ),
                         ),
                         const SizedBox(height: 2),
                         const Row(
@@ -162,18 +191,39 @@ class DashboardPage extends StatelessWidget {
                           children: [
                             Text(
                               '125',
-                              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF14452F)),
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF14452F),
+                              ),
                             ),
                             SizedBox(width: 4),
-                            Text('kg', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF14452F))),
+                            Text(
+                              'kg',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF14452F),
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 8),
                         const Row(
                           children: [
-                            Icon(Icons.straighten, size: 14, color: Color(0xFF285E3D)),
+                            Icon(
+                              Icons.straighten,
+                              size: 14,
+                              color: Color(0xFF285E3D),
+                            ),
                             SizedBox(width: 4),
-                            Text('Ukuran 8-10 ekor/kg', style: TextStyle(fontSize: 11, color: Color(0xFF285E3D))),
+                            Text(
+                              'Ukuran 8-10 ekor/kg',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF285E3D),
+                              ),
+                            ),
                           ],
                         ),
                       ],
@@ -201,17 +251,28 @@ class DashboardPage extends StatelessWidget {
                                 color: const Color(0xFFEAF7EE),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.assignment_outlined, size: 18, color: Color(0xFF14452F)),
+                              child: const Icon(
+                                Icons.assignment_outlined,
+                                size: 18,
+                                color: Color(0xFF14452F),
+                              ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFEBF2EE),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: const Text(
                                 'Perlu Diproses',
-                                style: TextStyle(color: Color(0xFF2E5440), fontSize: 10, fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                  color: Color(0xFF2E5440),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
@@ -219,7 +280,11 @@ class DashboardPage extends StatelessWidget {
                         const SizedBox(height: 14),
                         const Text(
                           'PESANAN AKTIF',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black54),
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black54,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         const Row(
@@ -228,21 +293,39 @@ class DashboardPage extends StatelessWidget {
                           children: [
                             Text(
                               '3',
-                              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF14452F)),
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF14452F),
+                              ),
                             ),
                             SizedBox(width: 4),
-                            Text('Pesanan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF14452F))),
+                            Text(
+                              'Pesanan',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF14452F),
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 8),
                         const Row(
                           children: [
-                            Icon(Icons.local_shipping_outlined, size: 14, color: Colors.black54),
+                            Icon(
+                              Icons.local_shipping_outlined,
+                              size: 14,
+                              color: Colors.black54,
+                            ),
                             SizedBox(width: 4),
                             Expanded(
                               child: Text(
                                 '1 siap kirim sore ini',
-                                style: TextStyle(fontSize: 11, color: Colors.black54),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.black54,
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -273,7 +356,11 @@ class DashboardPage extends StatelessWidget {
                       color: const Color(0xFFBDF5C8),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.notifications_active_outlined, color: Color(0xFF14452F), size: 20),
+                    child: const Icon(
+                      Icons.notifications_active_outlined,
+                      color: Color(0xFF14452F),
+                      size: 20,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
@@ -285,73 +372,35 @@ class DashboardPage extends StatelessWidget {
                           children: [
                             Text(
                               'Pengingat Pengiriman',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF14452F)),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: Color(0xFF14452F),
+                              ),
                             ),
                             Text(
                               'Hari ini • 16:00',
-                              style: TextStyle(fontSize: 11, color: Colors.black54),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.black54,
+                              ),
                             ),
                           ],
                         ),
                         SizedBox(height: 4),
                         Text(
                           '1 pesanan (20 kg) siap dikirim sore ini ke Warung Lesehan Pak Budi.',
-                          style: TextStyle(fontSize: 12, color: Colors.black87, height: 1.3),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.black87,
+                            height: 1.3,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 18),
-
-            // Aksi Cepat
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'AKSI CEPAT',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF14452F)),
-                ),
-                Text(
-                  'Operasional Harian',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF2E7D4F)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: onNavigateToStock,
-                    icon: const Icon(Icons.add_circle_outline, size: 18),
-                    label: const Text('Tambah Stok', style: TextStyle(fontWeight: FontWeight.bold)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF113D29),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: onNavigateToOrders,
-                    icon: const Icon(Icons.post_add, size: 18),
-                    label: const Text('Buat Pesanan', style: TextStyle(fontWeight: FontWeight.bold)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFBDF5C8),
-                      foregroundColor: const Color(0xFF113D29),
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ),
-              ],
             ),
             const SizedBox(height: 20),
 
@@ -363,18 +412,29 @@ class DashboardPage extends StatelessWidget {
                   children: [
                     const Text(
                       'Pesanan Terbaru',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF14452F)),
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF14452F),
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFE2EFE7),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Text(
                         '3 Baru',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF14452F)),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF14452F),
+                        ),
                       ),
                     ),
                   ],
@@ -383,7 +443,11 @@ class DashboardPage extends StatelessWidget {
                   onTap: onNavigateToOrders,
                   child: const Text(
                     'Lihat Semua >',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2E7D4F)),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF2E7D4F),
+                    ),
                   ),
                 ),
               ],
@@ -459,7 +523,11 @@ class DashboardPage extends StatelessWidget {
             ),
             child: Text(
               initials,
-              style: TextStyle(fontWeight: FontWeight.bold, color: avatarText, fontSize: 14),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: avatarText,
+                fontSize: 14,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -467,26 +535,50 @@ class DashboardPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF14452F))),
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    color: Color(0xFF14452F),
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(subtitle, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                Text(
+                  subtitle,
+                  style: const TextStyle(fontSize: 11, color: Colors.black54),
+                ),
               ],
             ),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(amount, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF14452F))),
+              Text(
+                amount,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: Color(0xFF14452F),
+                ),
+              ),
               const SizedBox(height: 4),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: statusBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   status,
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: statusText),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: statusText,
+                  ),
                 ),
               ),
             ],
