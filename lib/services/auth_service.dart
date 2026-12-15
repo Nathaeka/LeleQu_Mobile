@@ -1,5 +1,5 @@
-import '../data/sources/dummy_users.dart';
-import '../models/user_model.dart';
+import 'package:lelequ/data/datasources/dummy_users.dart';
+import 'package:lelequ/features/auth/models/user_model.dart';
 
 class AuthResult {
   final bool success;
