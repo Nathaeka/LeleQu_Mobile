@@ -10,11 +10,23 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _usernameController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final _usernameController = TextEditingController(text: 'bambang');
+  final _passwordController = TextEditingController(text: 'bambang123');
   bool _obscurePassword = true;
 
   void _handleLogin() {
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+
+    if (username != 'bambang' || password != 'bambang123') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Username atau password salah (dummy: bambang / bambang123)'),
+        ),
+      );
+      return;
+    }
+
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const MainNavigationWrapper()),
@@ -82,11 +94,6 @@ class _LoginPageState extends State<LoginPage> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.set_meal_rounded,
-                            color: Color(0xFF14452F),
-                            size: 30,
                           ),
                         ),
                         const SizedBox(width: 12),

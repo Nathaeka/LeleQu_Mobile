@@ -24,11 +24,6 @@ class LeleQuAppBar extends StatelessWidget implements PreferredSizeWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: Colors.grey.shade200),
             ),
-            child: const Icon(
-              Icons.set_meal_rounded,
-              color: AppTheme.primaryDark,
-              size: 22,
-            ),
           ),
           const SizedBox(width: 10),
           const Text(
@@ -68,7 +63,7 @@ class LeleQuAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                   const SizedBox(width: 6),
                   const Text(
-                    'Admin',
+                    'Bambang',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -104,11 +99,11 @@ class LeleQuAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Admin LeleQu',
+              'Bambang (Admin)',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
             ),
             const Text(
-              'admin@lelequ.farm',
+              'bambang@lelequ.farm',
               style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
             ),
             const SizedBox(height: 20),

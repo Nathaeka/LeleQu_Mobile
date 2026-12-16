@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../shared/widgets/lelequ_app_bar.dart';
+import 'order_detail_pages.dart';
 
 class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key});
@@ -52,6 +53,36 @@ class _OrdersPageState extends State<OrdersPage> {
       'schedule': 'Stok dikembalikan',
       'status': 'Dibatalkan',
       'icon': Icons.store_outlined,
+    },
+    {
+      'name': 'Pak Joko',
+      'category': 'Pecel Lele Mas Joko',
+      'weight': '25 kg',
+      'total': 'Rp625.000',
+      'pricePerKg': 'Rp25.000/kg',
+      'schedule': '28 Mei 2024 • Ambil di kolam',
+      'status': 'Menunggu',
+      'icon': Icons.storefront_outlined,
+    },
+    {
+      'name': 'Bu Dewi',
+      'category': 'Warung Mbak Yanti',
+      'weight': '12 kg',
+      'total': 'Rp300.000',
+      'pricePerKg': 'Rp25.000/kg',
+      'schedule': '21 Mei 2024 • Selesai dibayar',
+      'status': 'Selesai',
+      'icon': Icons.restaurant_outlined,
+    },
+    {
+      'name': 'Mas Hendra',
+      'category': 'Rumah Makan Sederhana',
+      'weight': '40 kg',
+      'total': 'Rp1.000.000',
+      'pricePerKg': 'Rp25.000/kg',
+      'schedule': 'Hari ini, 26 Mei • Diantar',
+      'status': 'Diproses',
+      'icon': Icons.local_shipping_outlined,
     },
   ];
 
@@ -210,9 +241,19 @@ class _OrdersPageState extends State<OrdersPage> {
                 badgeText = const Color(0xFFC93B3B);
               }
 
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(14),
+              return InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => OrderDetailPage(order: order),
+                    ),
+                  );
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
@@ -375,6 +416,7 @@ class _OrdersPageState extends State<OrdersPage> {
                         ),
                       ),
                   ],
+                ),
                 ),
               );
             }),

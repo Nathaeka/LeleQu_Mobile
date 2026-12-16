@@ -47,6 +47,30 @@ class _StockPageState extends State<StockPage> {
       'isIn': true,
       'icon': Icons.inventory_2_outlined,
     },
+    {
+      'title': 'Panen Kolam C2',
+      'type': 'Stok Masuk',
+      'date': '18 Mei 2024, 08:30',
+      'weight': '+80 kg',
+      'isIn': true,
+      'icon': Icons.add,
+    },
+    {
+      'title': 'Pesanan Pak Joko',
+      'type': 'Stok Keluar',
+      'date': '17 Mei 2024, 16:00',
+      'weight': '-25 kg',
+      'isIn': false,
+      'icon': Icons.north_east,
+    },
+    {
+      'title': 'Panen Kolam D1',
+      'type': 'Stok Masuk',
+      'date': '15 Mei 2024, 06:45',
+      'weight': '+95 kg',
+      'isIn': true,
+      'icon': Icons.inventory_2_outlined,
+    },
   ];
 
   Future<void> _openAddStockPage() async {

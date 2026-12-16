@@ -18,7 +18,7 @@ class DashboardPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Selamat datang, Admin',
+              'Selamat datang, Bambang',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
