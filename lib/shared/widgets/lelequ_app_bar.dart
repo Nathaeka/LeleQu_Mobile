@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/apptheme.dart';
+import '../../features/auth/login_page.dart';
 
 class LeleQuAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onProfileTap;
@@ -87,7 +88,7 @@ class LeleQuAppBar extends StatelessWidget implements PreferredSizeWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => Padding(
+      builder: (sheetCtx) => Padding(
         padding: const EdgeInsets.all(24.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -110,7 +111,12 @@ class LeleQuAppBar extends StatelessWidget implements PreferredSizeWidget {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () => Navigator.pop(context),
+                onPressed: () {
+                  Navigator.of(sheetCtx, rootNavigator: true).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const LoginPage()),
+                    (route) => false,
+                  );
+                },
                 icon: const Icon(Icons.logout_rounded, color: Colors.red),
                 label: const Text('Keluar Akun', style: TextStyle(color: Colors.red)),
                 style: OutlinedButton.styleFrom(

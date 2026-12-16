@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../data/datasources/dummy_orders_store.dart';
 import '../../shared/widgets/lelequ_app_bar.dart';
 import 'add_stock_page.dart';
 
@@ -11,88 +12,22 @@ class StockPage extends StatefulWidget {
 
 class _StockPageState extends State<StockPage> {
   String _selectedFilter = 'Semua';
-  int _currentStock = 125;
-  int _totalStockIn = 200;
-
-  final List<Map<String, dynamic>> _activities = [
-    {
-      'title': 'Hasil Panen Kolam A1',
-      'type': 'Stok Masuk',
-      'date': '25 Mei 2024, 08:00',
-      'weight': '+50 kg',
-      'isIn': true,
-      'icon': Icons.add,
-    },
-    {
-      'title': 'Pesanan Pak Budi',
-      'type': 'Stok Keluar',
-      'date': '24 Mei 2024, 14:30',
-      'weight': '-20 kg',
-      'isIn': false,
-      'icon': Icons.north_east,
-    },
-    {
-      'title': 'Langsung Bu Siti',
-      'type': 'Stok Keluar',
-      'date': '23 Mei 2024, 10:15',
-      'weight': '-15 kg',
-      'isIn': false,
-      'icon': Icons.shopping_cart_outlined,
-    },
-    {
-      'title': 'Panen Raya Kolam B',
-      'type': 'Stok Masuk',
-      'date': '20 Mei 2024, 07:00',
-      'weight': '+150 kg',
-      'isIn': true,
-      'icon': Icons.inventory_2_outlined,
-    },
-    {
-      'title': 'Panen Kolam C2',
-      'type': 'Stok Masuk',
-      'date': '18 Mei 2024, 08:30',
-      'weight': '+80 kg',
-      'isIn': true,
-      'icon': Icons.add,
-    },
-    {
-      'title': 'Pesanan Pak Joko',
-      'type': 'Stok Keluar',
-      'date': '17 Mei 2024, 16:00',
-      'weight': '-25 kg',
-      'isIn': false,
-      'icon': Icons.north_east,
-    },
-    {
-      'title': 'Panen Kolam D1',
-      'type': 'Stok Masuk',
-      'date': '15 Mei 2024, 06:45',
-      'weight': '+95 kg',
-      'isIn': true,
-      'icon': Icons.inventory_2_outlined,
-    },
-  ];
 
   Future<void> _openAddStockPage() async {
     final result = await Navigator.push<Map<String, dynamic>>(
       context,
-      MaterialPageRoute(builder: (_) => AddStockPage(currentStock: _currentStock)),
+      MaterialPageRoute(
+        builder: (_) =>
+            AddStockPage(currentStock: DummyOrdersStore.instance.currentStock),
+      ),
     );
 
     if (result != null) {
       final int added = result['weight'] ?? 0;
-      setState(() {
-        _currentStock += added;
-        _totalStockIn += added;
-        _activities.insert(0, {
-          'title': result['title'] ?? 'Stok Masuk Baru',
-          'type': 'Stok Masuk',
-          'date': 'Baru saja',
-          'weight': '+$added kg',
-          'isIn': true,
-          'icon': Icons.add,
-        });
-      });
+      DummyOrdersStore.instance.addStock(
+        added,
+        result['title'] ?? 'Stok Masuk Baru',
+      );
     }
   }
 
@@ -140,17 +75,7 @@ class _StockPageState extends State<StockPage> {
                 onPressed: () {
                   final int w = int.tryParse(weightCtrl.text) ?? 0;
                   if (titleCtrl.text.isNotEmpty && w > 0) {
-                    setState(() {
-                      _currentStock = (_currentStock - w).clamp(0, 99999);
-                      _activities.insert(0, {
-                        'title': titleCtrl.text,
-                        'type': 'Stok Keluar',
-                        'date': 'Hari ini',
-                        'weight': '-$w kg',
-                        'isIn': false,
-                        'icon': Icons.north_east,
-                      });
-                    });
+                    DummyOrdersStore.instance.reduceStock(w, titleCtrl.text);
                     Navigator.pop(ctx);
                   }
                 },
@@ -170,12 +95,16 @@ class _StockPageState extends State<StockPage> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = _activities.where((item) {
-      if (_selectedFilter == 'Semua') return true;
-      return item['type'] == _selectedFilter;
-    }).toList();
+    return ListenableBuilder(
+      listenable: DummyOrdersStore.instance,
+      builder: (context, _) {
+        final store = DummyOrdersStore.instance;
+        final filtered = store.stockActivities.where((item) {
+          if (_selectedFilter == 'Semua') return true;
+          return item['type'] == _selectedFilter;
+        }).toList();
 
-    return Scaffold(
+        return Scaffold(
       backgroundColor: const Color(0xFFF3FBF5),
       appBar: const LeleQuAppBar(),
       body: SingleChildScrollView(
@@ -238,7 +167,7 @@ class _StockPageState extends State<StockPage> {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Text('$_currentStock', style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.bold)),
+                      Text('${store.currentStock}', style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.bold)),
                       const SizedBox(width: 4),
                       const Text('kg', style: TextStyle(color: Color(0xFFCDE8D8), fontSize: 16, fontWeight: FontWeight.w600)),
                     ],
@@ -264,7 +193,7 @@ class _StockPageState extends State<StockPage> {
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              Text('$_totalStockIn kg', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                              Text('${store.totalStockIn} kg', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
                               const Text('+ Panen & bibit bln ini', style: TextStyle(color: Color(0xFF9DF0B5), fontSize: 10)),
                             ],
                           ),
@@ -508,6 +437,8 @@ class _StockPageState extends State<StockPage> {
           ],
         ),
       ),
+    );
+      },
     );
   }
 }

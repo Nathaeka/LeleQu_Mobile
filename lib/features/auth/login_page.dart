@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../data/datasources/dummy_users.dart';
+import '../../shared/layouts/app_shell.dart';
+
 import '../../shared/navigation/main_wrapper.dart';
 
 class LoginPage extends StatefulWidget {
@@ -18,18 +21,37 @@ class _LoginPageState extends State<LoginPage> {
     final username = _usernameController.text.trim();
     final password = _passwordController.text;
 
-    if (username != 'bambang' || password != 'bambang123') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Username atau password salah (dummy: bambang / bambang123)'),
+    if (username == 'bambang' && password == 'bambang123') {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const MainNavigationWrapper()),
+      );
+      return;
+    }
+
+    if (username == 'tomo' && password == 'tomo123') {
+      final employee = dummyUsers[1];
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (ctx) => AppShell(
+            currentUser: employee,
+            onLogout: () => Navigator.pushReplacement(
+              ctx,
+              MaterialPageRoute(builder: (_) => const LoginPage()),
+            ),
+          ),
         ),
       );
       return;
     }
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const MainNavigationWrapper()),
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Username atau password salah (Admin: bambang/bambang123, Pegawai: tomo/tomo123)',
+        ),
+      ),
     );
   }
 

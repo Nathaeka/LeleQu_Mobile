@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../data/datasources/dummy_orders_store.dart';
 
 class CreateOrderPage extends StatefulWidget {
   const CreateOrderPage({super.key});
@@ -8,25 +9,24 @@ class CreateOrderPage extends StatefulWidget {
 }
 
 class _CreateOrderPageState extends State<CreateOrderPage> {
-  final TextEditingController _nameController = TextEditingController(
-    text: 'Pak Budi - Warung Lesehan',
-  );
-  final TextEditingController _phoneController = TextEditingController(
-    text: '812-3456-7890',
-  );
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _weightController = TextEditingController(
-    text: '25',
+    text: '10',
   );
   final TextEditingController _priceController = TextEditingController(
     text: '25000',
   );
   final TextEditingController _dpController = TextEditingController(
-    text: '200000',
+    text: '100000',
   );
 
-  String _condition = 'Segar Hidup';
+  String _productType = 'Lele Segar';
+  String _frozenSize = 'Sedang (8-9 ekor/kg)';
   String _paymentMethod = 'Tunai / COD';
-  String _paymentStatus = 'Uang DP';
+  String _paymentStatus = 'Belum Lunas';
+  DateTime _pickupDate = DateTime(2026, 12, 17);
+  TimeOfDay _pickupTime = const TimeOfDay(hour: 16, minute: 30);
 
   @override
   void dispose() {
@@ -36,6 +36,80 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
     _priceController.dispose();
     _dpController.dispose();
     super.dispose();
+  }
+
+  double get _parsedWeight =>
+      double.tryParse(_weightController.text.replaceAll(',', '.').trim()) ?? 0;
+
+  String _formatWeight(double w) {
+    if (w == w.roundToDouble()) {
+      return '${w.toInt()}';
+    }
+    return w.toStringAsFixed(1);
+  }
+
+  void _adjustWeight(double delta) {
+    final next = (_parsedWeight + delta).clamp(1.0, 9999.0);
+    setState(() {
+      _weightController.text = _formatWeight(next);
+    });
+  }
+
+  String _formatDateLabel(DateTime date) {
+    final d = date.day.toString().padLeft(2, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    return '$d/$m/${date.year}';
+  }
+
+  String _formatTimeLabel(TimeOfDay time) {
+    final h = time.hour.toString().padLeft(2, '0');
+    final m = time.minute.toString().padLeft(2, '0');
+    return '$h:$m WIB';
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _pickupDate,
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2030),
+    );
+    if (picked != null) {
+      setState(() => _pickupDate = picked);
+    }
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _pickupTime,
+    );
+    if (picked != null) {
+      setState(() => _pickupTime = picked);
+    }
+  }
+
+  String _selectedProductDisplay() {
+    if (_productType == 'Lele Beku') {
+      final shortSize = _frozenSize.split(' ').first;
+      return 'Lele Beku ($shortSize)';
+    }
+    return _productType;
+  }
+
+  String _selectedProductDetail() {
+    switch (_productType) {
+      case 'Lele Segar':
+        return 'Grade Konsumsi (8-10 ekor / kg)';
+      case 'Lele Beku':
+        return 'Beku Vakum · Ukuran $_frozenSize';
+      case 'Nugget Lele':
+        return 'Olahan Siap Goreng (Kemasan 500g)';
+      case 'Rolade Lele':
+        return 'Olahan Siap Saji (Kemasan Roll)';
+      default:
+        return 'Produk LeleQu';
+    }
   }
 
   String _formatRupiah(int amount) {
@@ -50,10 +124,11 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
 
   @override
   Widget build(BuildContext context) {
-    final int weight = int.tryParse(_weightController.text) ?? 0;
-    final int pricePerKg = int.tryParse(_priceController.text) ?? 0;
-    final int subtotal = weight * pricePerKg;
-    final int totalOrder = subtotal + (weight > 0 ? 15000 : 0);
+    final double weight = _parsedWeight;
+    final String weightLabel = _formatWeight(weight);
+    final int pricePerKg = int.tryParse(_priceController.text.trim()) ?? 0;
+    final int subtotal = (weight * pricePerKg).round();
+    final int totalOrder = subtotal;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3FBF5),
@@ -110,6 +185,33 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         child: Column(
           children: [
+            // Banner Info Pesanan via WhatsApp
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF6EE),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFCDE8D6)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.chat_outlined, size: 18, color: Color(0xFF1B6B3A)),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Pesanan online diterima via WhatsApp. Catat di sini agar langsung masuk ke daftar kerja Pegawai.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF14452F),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             // Langkah 1/4: Data Pelanggan
             _buildStepCard(
               icon: Icons.person_outline,
@@ -130,6 +232,8 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                   TextField(
                     controller: _nameController,
                     decoration: InputDecoration(
+                      hintText: 'Masukkan nama pemesan / mitra (mis. Budi Santoso)',
+                      hintStyle: const TextStyle(fontSize: 13, color: Colors.black38),
                       suffixIcon: IconButton(
                         icon: const Icon(Icons.cancel_outlined, size: 18),
                         onPressed: () => _nameController.clear(),
@@ -156,6 +260,8 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                     controller: _phoneController,
                     keyboardType: TextInputType.phone,
                     decoration: InputDecoration(
+                      hintText: '812-3456-7890',
+                      hintStyle: const TextStyle(fontSize: 13, color: Colors.black38),
                       prefixIcon: const Padding(
                         padding: EdgeInsets.symmetric(
                           horizontal: 12,
@@ -182,10 +288,10 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
             ),
             const SizedBox(height: 12),
 
-            // Langkah 2/4: Rincian Komoditas
+            // Langkah 2/4: Rincian Pesanan
             _buildStepCard(
               icon: Icons.set_meal_outlined,
-              title: 'Rincian Komoditas',
+              title: 'Rincian Pesanan',
               stepLabel: 'Langkah 2/4',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,32 +317,52 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  TextField(
-                    controller: _weightController,
-                    keyboardType: TextInputType.number,
-                    onChanged: (_) => setState(() {}),
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF14452F),
-                    ),
-                    decoration: InputDecoration(
-                      suffixText: 'KG',
-                      suffixStyle: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black54,
+                  Row(
+                    children: [
+                      _buildWeightStepButton(
+                        icon: Icons.remove,
+                        onTap: () => _adjustWeight(-1),
                       ),
-                      filled: true,
-                      fillColor: const Color(0xFFEAF6EE),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _weightController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          onChanged: (_) => setState(() {}),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF14452F),
+                          ),
+                          decoration: InputDecoration(
+                            hintText: '0',
+                            suffixText: 'KG',
+                            suffixStyle: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black54,
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFFEAF6EE),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      _buildWeightStepButton(
+                        icon: Icons.add,
+                        onTap: () => _adjustWeight(1),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   const Text(
-                    'Penanganan & Kondisi Ikan',
+                    'Jenis Produk',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -246,11 +372,57 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      _buildConditionChip('Segar Hidup', Icons.air),
+                      _buildProductChip('Lele Segar'),
                       const SizedBox(width: 10),
-                      _buildConditionChip('Beku', Icons.ac_unit),
+                      _buildProductChip('Lele Beku'),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _buildProductChip('Nugget Lele'),
+                      const SizedBox(width: 10),
+                      _buildProductChip('Rolade Lele'),
+                    ],
+                  ),
+                  if (_productType == 'Lele Beku') ...[
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Pilih Ukuran Lele Beku',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF14452F),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        'Kecil (10-12 ekor/kg)',
+                        'Sedang (8-9 ekor/kg)',
+                        'Besar (5-6 ekor/kg)',
+                      ].map((sizeLabel) {
+                        final selected = _frozenSize == sizeLabel;
+                        return ChoiceChip(
+                          label: Text(sizeLabel),
+                          selected: selected,
+                          onSelected: (_) =>
+                              setState(() => _frozenSize = sizeLabel),
+                          selectedColor: const Color(0xFF113D29),
+                          backgroundColor: const Color(0xFFF3F9F5),
+                          labelStyle: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: selected
+                                ? Colors.white
+                                : const Color(0xFF14452F),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -277,18 +449,22 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF3F9F5),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Text(
-                                '05/18/2025',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF14452F),
+                            InkWell(
+                              onTap: _pickDate,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF3F9F5),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  _formatDateLabel(_pickupDate),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF14452F),
+                                  ),
                                 ),
                               ),
                             ),
@@ -308,18 +484,22 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF3F9F5),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Text(
-                                '04:30 PM',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF14452F),
+                            InkWell(
+                              onTap: _pickTime,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF3F9F5),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  _formatTimeLabel(_pickupTime),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF14452F),
+                                  ),
                                 ),
                               ),
                             ),
@@ -443,7 +623,7 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Subtotal Lele ($weight kg × ${_formatRupiah(pricePerKg)})',
+                        'Subtotal ($weightLabel kg × ${_formatRupiah(pricePerKg)})',
                         style: const TextStyle(
                           fontSize: 11,
                           color: Colors.black54,
@@ -502,7 +682,7 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                '$weight KG',
+                                '$weightLabel KG',
                                 style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -653,17 +833,58 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: () {
+                  final customerName = _nameController.text.trim();
+                  if (customerName.isEmpty || weight <= 0) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Isi nama pemesan dan total kg (> 0) terlebih dahulu.',
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                  final rawPhone = _phoneController.text.trim();
+                  final phone =
+                      rawPhone.isEmpty ? '+62 812-0000-0000' : '+62 $rawPhone';
+                  final seq = DummyOrdersStore.instance.nextSequenceNumber;
+                  final productName = _selectedProductDisplay();
+                  final productDetail = _selectedProductDetail();
+                  final methodLabel = _paymentMethod == 'Tunai / COD'
+                      ? 'COD / Cash'
+                      : _paymentMethod;
+                  final payBadge =
+                      _paymentStatus == 'Lunas' ? 'Lunas' : 'Belum Lunas';
+                  final dpNum =
+                      int.tryParse(_dpController.text.trim()) ?? 0;
+                  final payStatusText = _paymentStatus == 'Lunas'
+                      ? 'Terbayar Penuh'
+                      : _paymentStatus == 'Uang DP'
+                          ? 'DP ${_formatRupiah(dpNum)}'
+                          : 'Bayar saat Ambil';
+
                   Navigator.pop(context, {
-                    'name': _nameController.text.isEmpty
-                        ? 'Pelanggan Baru'
-                        : _nameController.text,
-                    'category': _condition,
-                    'weight': '$weight kg',
+                    'orderNumber': '#ORD-2026-$seq',
+                    'orderDate':
+                        '${_formatDateLabel(_pickupDate)}, ${_formatTimeLabel(_pickupTime)}',
+                    'name': customerName,
+                    'category': productName,
+                    'customerType': 'Pesanan WhatsApp',
+                    'phone': phone,
+                    'weight': '$weightLabel kg',
                     'total': _formatRupiah(totalOrder),
                     'pricePerKg': '${_formatRupiah(pricePerKg)}/kg',
-                    'schedule': 'Hari ini • Ambil di kolam',
-                    'status': 'Menunggu',
-                    'icon': Icons.storefront_outlined,
+                    'unitPrice': _formatRupiah(pricePerKg),
+                    'productName': productName,
+                    'productDetail': productDetail,
+                    'paymentMethod': methodLabel,
+                    'paymentBadge': payBadge,
+                    'paymentStatus': payStatusText,
+                    'schedule':
+                        '${_formatDateLabel(_pickupDate)} • ${_formatTimeLabel(_pickupTime)}',
+                    'status': 'Diproses',
+                    'isNew': true,
+                    'icon': Icons.chat_outlined,
                   });
                 },
                 icon: const Icon(Icons.check_circle_outline, size: 18),
@@ -758,37 +979,47 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
     );
   }
 
-  Widget _buildConditionChip(String label, IconData icon) {
-    final bool isSelected = _condition == label;
+  Widget _buildWeightStepButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 44,
+        height: 52,
+        decoration: BoxDecoration(
+          color: const Color(0xFFEAF6EE),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, color: const Color(0xFF14452F)),
+      ),
+    );
+  }
+
+  Widget _buildProductChip(String label) {
+    final bool isSelected = _productType == label;
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() => _condition = label),
+        onTap: () => setState(() => _productType = label),
         child: Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: isSelected
                 ? const Color(0xFF113D29)
                 : const Color(0xFFEAF6EE),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                icon,
-                size: 18,
-                color: isSelected ? Colors.white : const Color(0xFF14452F),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: isSelected ? Colors.white : const Color(0xFF14452F),
-                ),
-              ),
-            ],
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.bold,
+              color: isSelected ? Colors.white : const Color(0xFF14452F),
+            ),
           ),
         ),
       ),

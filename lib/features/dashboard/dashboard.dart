@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/datasources/dummy_orders_store.dart';
 import '../../shared/widgets/lelequ_app_bar.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -12,9 +13,22 @@ class DashboardPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF3FBF5),
       appBar: const LeleQuAppBar(),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        child: Column(
+      body: ListenableBuilder(
+        listenable: DummyOrdersStore.instance,
+        builder: (context, _) {
+          final allOrders = DummyOrdersStore.instance.orders;
+          final activeOrders = allOrders
+              .where((o) => o['status'] == 'Diproses' || o['status'] == 'Menunggu')
+              .toList();
+          final waitingCount =
+              allOrders.where((o) => o['status'] == 'Menunggu').length;
+          final latestOrders = allOrders.take(3).toList();
+          final reminderOrder =
+              activeOrders.isNotEmpty ? activeOrders.first : null;
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
@@ -185,20 +199,20 @@ class DashboardPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Row(
+                        Row(
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
                           children: [
                             Text(
-                              '125',
-                              style: TextStyle(
+                              '${DummyOrdersStore.instance.currentStock}',
+                              style: const TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.bold,
                                 color: Color(0xFF14452F),
                               ),
                             ),
-                            SizedBox(width: 4),
-                            Text(
+                            const SizedBox(width: 4),
+                            const Text(
                               'kg',
                               style: TextStyle(
                                 fontSize: 14,
@@ -287,20 +301,20 @@ class DashboardPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Row(
+                        Row(
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
                           children: [
                             Text(
-                              '3',
-                              style: TextStyle(
+                              '${activeOrders.length}',
+                              style: const TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.bold,
                                 color: Color(0xFF14452F),
                               ),
                             ),
-                            SizedBox(width: 4),
-                            Text(
+                            const SizedBox(width: 4),
+                            const Text(
                               'Pesanan',
                               style: TextStyle(
                                 fontSize: 14,
@@ -311,18 +325,18 @@ class DashboardPage extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        const Row(
+                        Row(
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.local_shipping_outlined,
                               size: 14,
                               color: Colors.black54,
                             ),
-                            SizedBox(width: 4),
+                            const SizedBox(width: 4),
                             Expanded(
                               child: Text(
-                                '1 siap kirim sore ini',
-                                style: TextStyle(
+                                '$waitingCount menunggu diambil',
+                                style: const TextStyle(
                                   fontSize: 11,
                                   color: Colors.black54,
                                 ),
@@ -363,14 +377,14 @@ class DashboardPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
+                            const Text(
                               'Pengingat Pengiriman',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
@@ -379,18 +393,20 @@ class DashboardPage extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Hari ini • 16:00',
-                              style: TextStyle(
+                              reminderOrder != null ? 'Aktif' : 'Selesai',
+                              style: const TextStyle(
                                 fontSize: 11,
                                 color: Colors.black54,
                               ),
                             ),
                           ],
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          '1 pesanan (20 kg) siap dikirim sore ini ke Warung Lesehan Pak Budi.',
-                          style: TextStyle(
+                          reminderOrder != null
+                              ? '${reminderOrder['name']} (${reminderOrder['weight']}) • Status: ${reminderOrder['status']}'
+                              : 'Semua pesanan aktif sudah selesai.',
+                          style: const TextStyle(
                             fontSize: 12,
                             color: Colors.black87,
                             height: 1.3,
@@ -428,9 +444,9 @@ class DashboardPage extends StatelessWidget {
                         color: const Color(0xFFE2EFE7),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Text(
-                        '3 Baru',
-                        style: TextStyle(
+                      child: Text(
+                        '${activeOrders.length} Aktif',
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF14452F),
@@ -453,41 +469,46 @@ class DashboardPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            _buildRecentOrderCard(
-              initials: 'PB',
-              avatarBg: const Color(0xFFBDF5C8),
-              avatarText: const Color(0xFF14452F),
-              name: 'Pak Widodo',
-              subtitle: '20 kg • Hari ini, 09:30',
-              amount: 'Rp500.000',
-              status: 'Diproses',
-              statusBg: const Color(0xFFBDF5C8),
-              statusText: const Color(0xFF14452F),
-            ),
-            _buildRecentOrderCard(
-              initials: 'BS',
-              avatarBg: const Color(0xFFEBF2EE),
-              avatarText: const Color(0xFF14452F),
-              name: 'Bu Teddy',
-              subtitle: '15 kg • Kemarin, 16:15',
-              amount: 'Rp375.000',
-              status: 'Menunggu',
-              statusBg: const Color(0xFFEBF2EE),
-              statusText: const Color(0xFF2E5440),
-            ),
-            _buildRecentOrderCard(
-              initials: 'WS',
-              avatarBg: const Color(0xFF14452F),
-              avatarText: Colors.white,
-              name: 'Warung Bu Sumirah',
-              subtitle: '35 kg • 24 Mei 2024',
-              amount: 'Rp875.000',
-              status: 'Selesai',
-              statusBg: const Color(0xFF14452F),
-              statusText: Colors.white,
-            ),
+            ...latestOrders.map((order) {
+              final name = (order['name'] ?? 'Pelanggan').toString();
+              final parts = name.trim().split(RegExp(r'\s+'));
+              final initials = parts.length >= 2
+                  ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
+                  : name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase();
+              final status = (order['status'] ?? 'Diproses').toString();
+              Color statusBg = const Color(0xFFE0F2FE);
+              Color statusText = const Color(0xFF0369A1);
+              if (status == 'Menunggu') {
+                statusBg = const Color(0xFFFFF2D6);
+                statusText = const Color(0xFFB87A14);
+              } else if (status == 'Selesai') {
+                statusBg = const Color(0xFF14452F);
+                statusText = Colors.white;
+              } else if (status == 'Dibatalkan') {
+                statusBg = const Color(0xFFFFE2E2);
+                statusText = const Color(0xFFC93B3B);
+              }
+
+              return _buildRecentOrderCard(
+                initials: initials,
+                avatarBg: status == 'Selesai'
+                    ? const Color(0xFF14452F)
+                    : const Color(0xFFBDF5C8),
+                avatarText: status == 'Selesai'
+                    ? Colors.white
+                    : const Color(0xFF14452F),
+                name: name,
+                subtitle: '${order['weight']} • ${order['productName'] ?? order['category']}',
+                amount: '${order['total']}',
+                status: status,
+                statusBg: statusBg,
+                statusText: statusText,
+              );
+            }),
           ],
         ),
+      );
+        },
       ),
     );
   }
