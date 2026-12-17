@@ -385,7 +385,7 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                   )
                 else ...[
                   DropdownButtonFormField<String>(
-                    value: stockedPonds.any((p) => p.id == _selectedPondId)
+                    initialValue: stockedPonds.any((p) => p.id == _selectedPondId)
                         ? _selectedPondId
                         : (stockedPonds.isNotEmpty ? stockedPonds.first.id : null),
                     decoration: const InputDecoration(
@@ -466,7 +466,7 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: _waterCondition,
+                    initialValue: _waterCondition,
                     decoration:
                         const InputDecoration(labelText: 'Warna / Kejernihan Air'),
                     items: const ['Jernih Hijau', 'Keruh Ringan', 'Keruh Pekat']
@@ -478,7 +478,7 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: _waterCleanliness,
+                    initialValue: _waterCleanliness,
                     decoration: const InputDecoration(labelText: 'Kebersihan Air'),
                     items: const ['Bersih', 'Cukup Bersih', 'Perlu Pengurasan']
                         .map((e) => DropdownMenuItem(value: e, child: Text(e)))
@@ -489,7 +489,7 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: _fishActivity,
+                    initialValue: _fishActivity,
                     decoration: const InputDecoration(labelText: 'Aktivitas Ikan'),
                     items: const [
                       'Aktif Merata',
@@ -502,7 +502,7 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: _fishAppetite,
+                    initialValue: _fishAppetite,
                     decoration: const InputDecoration(labelText: 'Nafsu Makan Ikan'),
                     items: const ['Sangat Baik', 'Menurun', 'Tidak Mau Makan']
                         .map((e) => DropdownMenuItem(value: e, child: Text(e)))
@@ -513,7 +513,7 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: _feedResponse,
+                    initialValue: _feedResponse,
                     decoration:
                         const InputDecoration(labelText: 'Respons Pemberian Pakan'),
                     items: const [
@@ -527,7 +527,7 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: _physicalCondition,
+                    initialValue: _physicalCondition,
                     decoration: const InputDecoration(labelText: 'Kondisi Fisik Ikan'),
                     items: const [
                       'Sehat & Mulus',
@@ -543,7 +543,7 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<PondStatus>(
-                          value: _resultStatus,
+                          initialValue: _resultStatus,
                           decoration: const InputDecoration(
                             labelText: 'Status Pencatatan',
                           ),

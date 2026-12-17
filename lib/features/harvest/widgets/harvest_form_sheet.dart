@@ -224,7 +224,7 @@ class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<HarvestType>(
-                value: _harvestType,
+                initialValue: _harvestType,
                 decoration: const InputDecoration(labelText: 'Jenis Panen'),
                 items: HarvestType.values
                     .map(

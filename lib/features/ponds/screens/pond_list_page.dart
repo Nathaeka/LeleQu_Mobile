@@ -91,7 +91,7 @@ class _PondListPageState extends State<PondListPage> {
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<PondCategory>(
-                    value: category,
+                    initialValue: category,
                     decoration: const InputDecoration(labelText: 'Kategori Kolam'),
                     items: PondCategory.values
                         .map(
@@ -107,7 +107,7 @@ class _PondListPageState extends State<PondListPage> {
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<PondOperationalStatus>(
-                    value: opStatus,
+                    initialValue: opStatus,
                     decoration:
                         const InputDecoration(labelText: 'Status Operasional'),
                     items: PondOperationalStatus.values
