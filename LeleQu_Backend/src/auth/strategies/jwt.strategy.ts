@@ -1,5 +1,4 @@
-// Assisted-by: Antigravity:gemini-4-neon (2026-12-17)
-import { Injectable } from '@nestjs/common';
+﻿import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';

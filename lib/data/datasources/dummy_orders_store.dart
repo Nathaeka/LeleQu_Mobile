@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
-// Assisted-by: Antigravity:gemini-4-hydrogen (2026-12-17)
 class DummyOrdersStore extends ChangeNotifier {
   DummyOrdersStore._();
 
@@ -23,7 +22,7 @@ class DummyOrdersStore extends ChangeNotifier {
       'paymentMethod': 'Transfer Bank BCA',
       'paymentBadge': 'Lunas',
       'paymentStatus': 'Terbayar Penuh',
-      'schedule': 'Hari ini, 17 Des • Sedang disiapkan',
+      'schedule': 'Hari ini, 17 Des â€¢ Sedang disiapkan',
       'status': 'Diproses',
       'isNew': false,
       'icon': Icons.apartment_outlined,
@@ -44,7 +43,7 @@ class DummyOrdersStore extends ChangeNotifier {
       'paymentMethod': 'COD (Bayar di Tempat)',
       'paymentBadge': 'Belum Lunas',
       'paymentStatus': 'Bayar saat Ambil',
-      'schedule': 'Hari ini, 17 Des • Ambil di kolam',
+      'schedule': 'Hari ini, 17 Des â€¢ Ambil di kolam',
       'status': 'Diproses',
       'isNew': false,
       'icon': Icons.person_outline,
@@ -61,11 +60,11 @@ class DummyOrdersStore extends ChangeNotifier {
       'pricePerKg': 'Rp25.000/kg',
       'unitPrice': 'Rp25.000',
       'productName': 'Lele Beku (Sedang)',
-      'productDetail': 'Beku Vakum · Ukuran Sedang (8-9 ekor / kg)',
+      'productDetail': 'Beku Vakum Â· Ukuran Sedang (8-9 ekor / kg)',
       'paymentMethod': 'Cash / Tunai',
       'paymentBadge': 'Belum Lunas',
       'paymentStatus': 'Bayar Tunai di Kolam',
-      'schedule': 'Hari ini, 17 Des • Menunggu diambil',
+      'schedule': 'Hari ini, 17 Des â€¢ Menunggu diambil',
       'status': 'Menunggu',
       'isNew': false,
       'icon': Icons.shopping_bag_outlined,
@@ -86,7 +85,7 @@ class DummyOrdersStore extends ChangeNotifier {
       'paymentMethod': 'Cash / Tunai',
       'paymentBadge': 'Lunas',
       'paymentStatus': 'Terbayar Penuh',
-      'schedule': '16 Des 2026 • Selesai dibayar',
+      'schedule': '16 Des 2026 â€¢ Selesai dibayar',
       'status': 'Selesai',
       'isNew': false,
       'icon': Icons.person_outline,
@@ -277,14 +276,14 @@ class DummyOrdersStore extends ChangeNotifier {
         order['paymentStatus'] = 'Terbayar Penuh';
       }
     } else if (nextStatus == 'Menunggu') {
-      order['schedule'] = 'Siap • Menunggu diambil pelanggan';
+      order['schedule'] = 'Siap â€¢ Menunggu diambil pelanggan';
       if (isCashOrCod) {
         order['paymentBadge'] = 'Belum Lunas';
         order['paymentStatus'] =
             method.contains('COD') ? 'Bayar saat Ambil' : 'Bayar Tunai di Kolam';
       }
     } else if (nextStatus == 'Selesai') {
-      order['schedule'] = 'Selesai diambil • Terbayar';
+      order['schedule'] = 'Selesai diambil â€¢ Terbayar';
       order['paymentBadge'] = 'Lunas';
       order['paymentStatus'] = 'Terbayar Penuh';
     } else if (nextStatus == 'Dibatalkan') {

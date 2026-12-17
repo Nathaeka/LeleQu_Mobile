@@ -1,5 +1,4 @@
-// Assisted-by: Antigravity:gemini-4-neon (2026-12-17)
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+﻿import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import {
   IsEmail,

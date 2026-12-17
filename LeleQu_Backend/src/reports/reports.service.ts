@@ -1,5 +1,4 @@
-// Assisted-by: Antigravity:gemini-4-neon (2026-12-17)
-import { Injectable } from '@nestjs/common';
+﻿import { Injectable } from '@nestjs/common';
 import { OrderStatus, StockMutationType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 

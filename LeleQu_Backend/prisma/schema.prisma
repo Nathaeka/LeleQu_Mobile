@@ -1,5 +1,4 @@
-// Assisted-by: Antigravity:gemini-4-neon (2026-12-17)
-generator client {
+﻿generator client {
   provider = "prisma-client-js"
 }
 
