@@ -1,5 +1,4 @@
-// Assisted-by: Antigravity:gemini-4-neon (2026-12-17)
-import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+﻿import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 
 export interface AuthUserPayload {
   userId: string;
