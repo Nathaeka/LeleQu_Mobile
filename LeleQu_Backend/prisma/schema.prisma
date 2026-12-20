@@ -1,4 +1,4 @@
-﻿generator client {
+generator client {
   provider = "prisma-client-js"
 }
 
@@ -80,6 +80,15 @@ enum PaymentStatus {
   DIBATALKAN
 }
 
+enum NotificationType {
+  NEW_ORDER
+  HARVEST_REQUEST
+  HARVEST_APPROVED
+  HARVEST_REJECTED
+  ORDER_STATUS
+  SYSTEM
+}
+
 model User {
   id           String   @id @default(cuid())
   username     String   @unique
@@ -93,11 +102,15 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  monitoringLogs MonitoringLog[]
-  harvests       Harvest[]
-  stockMutations StockMutation[]
-  createdOrders  Order[]
-  notifications  Notification[]
+  pondAssignments      PondAssignment[]
+  monitoringLogs       MonitoringLog[]
+  harvests             Harvest[]            @relation("HarvestOfficer")
+  confirmedHarvests    Harvest[]            @relation("HarvestConfirmer")
+  stockMutations       StockMutation[]
+  createdOrders        Order[]              @relation("OrderCreator")
+  assignedOrders       Order[]              @relation("OrderAssignedEmployee")
+  orderStatusHistories OrderStatusHistory[]
+  notifications        Notification[]
 
   @@map("users")
 }
@@ -114,6 +127,7 @@ model Pond {
   createdAt         DateTime              @default(now()) @map("created_at")
   updatedAt         DateTime              @updatedAt @map("updated_at")
 
+  assignments    PondAssignment[]
   periods        CultivationPeriod[]
   periodRequests PeriodRequest[]
   monitoringLogs MonitoringLog[]
@@ -122,20 +136,33 @@ model Pond {
   @@map("ponds")
 }
 
+model PondAssignment {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  pondId    String   @map("pond_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pond Pond @relation(fields: [pondId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, pondId])
+  @@map("pond_assignments")
+}
+
 model CultivationPeriod {
-  id                      String       @id @default(cuid())
-  pondId                  String       @map("pond_id")
-  periodNumber            Int          @map("period_number")
-  status                  PeriodStatus @default(PEMBESARAN)
-  startDate               DateTime     @map("start_date")
-  endDate                 DateTime?    @map("end_date")
-  seedSource              String?      @map("seed_source")
-  initialSeedCount        Int          @map("initial_seed_count")
-  estimatedFishCount      Int          @map("estimated_fish_count")
-  estimatedWeightKg       Float        @map("estimated_weight_kg")
-  totalMortalityCount     Int          @default(0) @map("total_mortality_count")
-  totalHarvestedWeightKg  Float        @default(0) @map("total_harvested_weight_kg")
-  createdAt               DateTime     @default(now()) @map("created_at")
+  id                     String       @id @default(cuid())
+  pondId                 String       @map("pond_id")
+  periodNumber           Int          @map("period_number")
+  status                 PeriodStatus @default(PEMBESARAN)
+  startDate              DateTime     @map("start_date")
+  endDate                DateTime?    @map("end_date")
+  seedSource             String?      @map("seed_source")
+  initialSeedCount       Int          @map("initial_seed_count")
+  estimatedFishCount     Int          @map("estimated_fish_count")
+  estimatedWeightKg      Float        @map("estimated_weight_kg")
+  totalMortalityCount    Int          @default(0) @map("total_mortality_count")
+  totalHarvestedWeightKg Float        @default(0) @map("total_harvested_weight_kg")
+  createdAt              DateTime     @default(now()) @map("created_at")
 
   pond           Pond            @relation(fields: [pondId], references: [id], onDelete: Cascade)
   monitoringLogs MonitoringLog[]
@@ -163,20 +190,20 @@ model PeriodRequest {
 }
 
 model MonitoringLog {
-  id              String           @id @default(cuid())
-  pondId          String           @map("pond_id")
-  periodId        String?          @map("period_id")
-  officerId       String           @map("officer_id")
-  waterTempC      Float            @map("water_temp_c")
-  waterPh         Float            @map("water_ph")
-  waterCondition  String           @map("water_condition")
-  fishActivity    String           @map("fish_activity")
-  fishAppetite    String           @map("fish_appetite")
-  mortalityCount  Int              @default(0) @map("mortality_count")
-  feedAmountKg    Float            @default(0) @map("feed_amount_kg")
-  resultStatus    PondHealthStatus @default(NORMAL) @map("result_status")
-  notes           String?
-  recordedAt      DateTime         @default(now()) @map("recorded_at")
+  id             String           @id @default(cuid())
+  pondId         String           @map("pond_id")
+  periodId       String?          @map("period_id")
+  officerId      String           @map("officer_id")
+  waterTempC     Float            @map("water_temp_c")
+  waterPh        Float            @map("water_ph")
+  waterCondition String           @map("water_condition")
+  fishActivity   String           @map("fish_activity")
+  fishAppetite   String           @map("fish_appetite")
+  mortalityCount Int              @default(0) @map("mortality_count")
+  feedAmountKg   Float            @default(0) @map("feed_amount_kg")
+  resultStatus   PondHealthStatus @default(NORMAL) @map("result_status")
+  notes          String?
+  recordedAt     DateTime         @default(now()) @map("recorded_at")
 
   pond    Pond               @relation(fields: [pondId], references: [id], onDelete: Cascade)
   period  CultivationPeriod? @relation(fields: [periodId], references: [id], onDelete: SetNull)
@@ -191,44 +218,89 @@ model Harvest {
   periodId           String?                   @map("period_id")
   officerId          String                    @map("officer_id")
   harvestType        HarvestType               @map("harvest_type")
-  fishCount          Int                       @map("fish_count")
+  commodityType      String                    @default("Lele Konsumsi") @map("commodity_type")
+  fishCount          Int                       @default(0) @map("fish_count")
   weightKg           Float                     @map("weight_kg")
   notes              String?
   confirmationStatus HarvestConfirmationStatus @default(PENDING_CONFIRMATION) @map("confirmation_status")
+  confirmedById      String?                   @map("confirmed_by_id")
+  confirmedAt        DateTime?                 @map("confirmed_at")
+  rejectionReason    String?                   @map("rejection_reason")
   harvestDate        DateTime                  @default(now()) @map("harvest_date")
+  createdAt          DateTime                  @default(now()) @map("created_at")
+  updatedAt          DateTime                  @updatedAt @map("updated_at")
 
-  pond    Pond               @relation(fields: [pondId], references: [id], onDelete: Cascade)
-  period  CultivationPeriod? @relation(fields: [periodId], references: [id], onDelete: SetNull)
-  officer User               @relation(fields: [officerId], references: [id])
+  pond        Pond               @relation(fields: [pondId], references: [id], onDelete: Cascade)
+  period      CultivationPeriod? @relation(fields: [periodId], references: [id], onDelete: SetNull)
+  officer     User               @relation("HarvestOfficer", fields: [officerId], references: [id])
+  confirmedBy User?              @relation("HarvestConfirmer", fields: [confirmedById], references: [id], onDelete: SetNull)
 
   @@map("harvests")
 }
 
 model Order {
-  id            String        @id @default(cuid())
-  orderNumber   String        @unique @map("order_number")
-  customerName  String        @map("customer_name")
-  customerPhone String        @map("customer_phone")
-  customerType  String        @default("Pesanan WhatsApp") @map("customer_type")
-  productType   ProductType   @default(LELE_SEGAR) @map("product_type")
-  productDetail String?       @map("product_detail")
-  weightKg      Float         @map("weight_kg")
-  pricePerKg    Int           @map("price_per_kg")
-  totalAmount   Int           @map("total_amount")
-  dpAmount      Int           @default(0) @map("dp_amount")
-  paymentMethod PaymentMethod @default(COD) @map("payment_method")
-  paymentStatus PaymentStatus @default(BELUM_LUNAS) @map("payment_status")
-  status        OrderStatus   @default(DIPROSES)
-  pickupAt      DateTime?     @map("pickup_at")
-  scheduleNote  String?       @map("schedule_note")
-  createdById   String?       @map("created_by_id")
-  createdAt     DateTime      @default(now()) @map("created_at")
-  updatedAt     DateTime      @updatedAt @map("updated_at")
+  id                 String        @id @default(cuid())
+  orderNumber        String        @unique @map("order_number")
+  customerName       String        @map("customer_name")
+  customerPhone      String        @map("customer_phone")
+  customerType       String        @default("Pesanan WhatsApp") @map("customer_type")
+  productType        ProductType   @default(LELE_SEGAR) @map("product_type")
+  productDetail      String?       @map("product_detail")
+  weightKg           Float         @map("weight_kg")
+  pricePerKg         Int           @map("price_per_kg")
+  totalAmount        Int           @map("total_amount")
+  dpAmount           Int           @default(0) @map("dp_amount")
+  paymentMethod      PaymentMethod @default(COD) @map("payment_method")
+  paymentStatus      PaymentStatus @default(BELUM_LUNAS) @map("payment_status")
+  status             OrderStatus   @default(MENUNGGU)
+  pickupAt           DateTime?     @map("pickup_at")
+  scheduleNote       String?       @map("schedule_note")
+  createdById        String?       @map("created_by_id")
+  assignedEmployeeId String?       @map("assigned_employee_id")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
 
-  createdBy      User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  stockMutations StockMutation[]
+  createdBy        User?                @relation("OrderCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  assignedEmployee User?                @relation("OrderAssignedEmployee", fields: [assignedEmployeeId], references: [id], onDelete: SetNull)
+  items            OrderItem[]
+  statusHistories  OrderStatusHistory[]
+  stockMutations   StockMutation[]
+  notifications    Notification[]
 
   @@map("orders")
+}
+
+model OrderItem {
+  id          String      @id @default(cuid())
+  orderId     String      @map("order_id")
+  productType ProductType @default(LELE_SEGAR) @map("product_type")
+  productName String      @map("product_name")
+  sizeGrade   String?     @map("size_grade")
+  quantityKg  Float       @map("quantity_kg")
+  fishCount   Int?        @map("fish_count")
+  unitPrice   Int         @map("unit_price")
+  subtotal    Int
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id             String       @id @default(cuid())
+  orderId        String       @map("order_id")
+  previousStatus OrderStatus? @map("previous_status")
+  newStatus      OrderStatus  @map("new_status")
+  changedById    String       @map("changed_by_id")
+  note           String?
+  changedAt      DateTime     @default(now()) @map("changed_at")
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User  @relation(fields: [changedById], references: [id])
+
+  @@map("order_status_histories")
 }
 
 model StockMutation {
@@ -247,15 +319,20 @@ model StockMutation {
 }
 
 model Notification {
-  id        String   @id @default(cuid())
-  userId    String?  @map("user_id")
-  title     String
-  message   String
-  isRead    Boolean  @default(false) @map("is_read")
-  orderId   String?  @map("order_id")
-  createdAt DateTime @default(now()) @map("created_at")
+  id          String           @id @default(cuid())
+  userId      String?          @map("user_id")
+  type        NotificationType @default(NEW_ORDER)
+  title       String
+  message     String
+  isRead      Boolean          @default(false) @map("is_read")
+  readAt      DateTime?        @map("read_at")
+  orderId     String?          @map("order_id")
+  orderNumber String?          @map("order_number")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
 
-  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user  User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
 
   @@map("notifications")
 }
