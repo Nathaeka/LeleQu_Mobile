@@ -1,4 +1,4 @@
-﻿generator client {
+generator client {
   provider = "prisma-client-js"
 }
 
@@ -93,11 +93,14 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  monitoringLogs MonitoringLog[]
-  harvests       Harvest[]
-  stockMutations StockMutation[]
-  createdOrders  Order[]
-  notifications  Notification[]
+  createdPonds     Pond[]          @relation("PondCreator")
+  periodRequests   PeriodRequest[] @relation("PeriodRequester")
+  reviewedRequests PeriodRequest[] @relation("PeriodReviewer")
+  monitoringLogs   MonitoringLog[]
+  harvests         Harvest[]
+  stockMutations   StockMutation[]
+  createdOrders    Order[]
+  notifications    Notification[]
 
   @@map("users")
 }
@@ -111,9 +114,12 @@ model Pond {
   maxCapacityKg     Float                 @map("max_capacity_kg")
   operationalStatus PondOperationalStatus @default(AKTIF) @map("operational_status")
   healthStatus      PondHealthStatus      @default(NORMAL) @map("health_status")
+  notes             String?
+  createdById       String?               @map("created_by_id")
   createdAt         DateTime              @default(now()) @map("created_at")
   updatedAt         DateTime              @updatedAt @map("updated_at")
 
+  createdBy      User?               @relation("PondCreator", fields: [createdById], references: [id], onDelete: SetNull)
   periods        CultivationPeriod[]
   periodRequests PeriodRequest[]
   monitoringLogs MonitoringLog[]
@@ -141,6 +147,7 @@ model CultivationPeriod {
   monitoringLogs MonitoringLog[]
   harvests       Harvest[]
 
+  @@unique([pondId, periodNumber])
   @@map("cultivation_periods")
 }
 
@@ -155,28 +162,41 @@ model PeriodRequest {
   notes                String?
   requestedBy          String              @map("requested_by")
   status               PeriodRequestStatus @default(PENDING)
+  reviewedBy           String?             @map("reviewed_by")
+  reviewedAt           DateTime?           @map("reviewed_at")
+  reviewNote           String?             @map("review_note")
+  createdPeriodId      String?             @map("created_period_id")
   createdAt            DateTime            @default(now()) @map("created_at")
 
-  pond Pond @relation(fields: [pondId], references: [id], onDelete: Cascade)
+  pond      Pond  @relation(fields: [pondId], references: [id], onDelete: Cascade)
+  requester User  @relation("PeriodRequester", fields: [requestedBy], references: [id], onDelete: Restrict)
+  reviewer  User? @relation("PeriodReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
 
   @@map("period_requests")
 }
 
 model MonitoringLog {
-  id              String           @id @default(cuid())
-  pondId          String           @map("pond_id")
-  periodId        String?          @map("period_id")
-  officerId       String           @map("officer_id")
-  waterTempC      Float            @map("water_temp_c")
-  waterPh         Float            @map("water_ph")
-  waterCondition  String           @map("water_condition")
-  fishActivity    String           @map("fish_activity")
-  fishAppetite    String           @map("fish_appetite")
-  mortalityCount  Int              @default(0) @map("mortality_count")
-  feedAmountKg    Float            @default(0) @map("feed_amount_kg")
-  resultStatus    PondHealthStatus @default(NORMAL) @map("result_status")
-  notes           String?
-  recordedAt      DateTime         @default(now()) @map("recorded_at")
+  id                String           @id @default(cuid())
+  pondId            String           @map("pond_id")
+  periodId          String?          @map("period_id")
+  officerId         String           @map("officer_id")
+  waterTempC        Float            @map("water_temp_c")
+  waterPh           Float            @map("water_ph")
+  waterCondition    String           @map("water_condition")
+  waterCleanliness  String?          @map("water_cleanliness")
+  fishActivity      String           @map("fish_activity")
+  fishAppetite      String           @map("fish_appetite")
+  feedResponse      String?          @map("feed_response")
+  physicalCondition String?          @map("physical_condition")
+  symptoms          String?
+  suspectedIssue    String?          @map("suspected_issue")
+  mortalityCount    Int              @default(0) @map("mortality_count")
+  feedGiven         Boolean          @default(false) @map("feed_given")
+  feedAmountKg      Float            @default(0) @map("feed_amount_kg")
+  feedTimeLabel     String?          @map("feed_time_label")
+  resultStatus      PondHealthStatus @default(NORMAL) @map("result_status")
+  notes             String?
+  recordedAt        DateTime         @default(now()) @map("recorded_at")
 
   pond    Pond               @relation(fields: [pondId], references: [id], onDelete: Cascade)
   period  CultivationPeriod? @relation(fields: [periodId], references: [id], onDelete: SetNull)
