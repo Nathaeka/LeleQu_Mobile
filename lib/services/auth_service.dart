@@ -1,48 +1,73 @@
-import 'package:lelequ/data/datasources/dummy_users.dart';
-import 'package:lelequ/features/auth/models/user_model.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
-class AuthResult {
-  final bool success;
-  final UserModel? user;
-  final String? errorMessage;
+class ApiService {
+  static const String baseUrl = 'http://localhost:3000';
 
-  const AuthResult._({
-    required this.success,
-    this.user,
-    this.errorMessage,
-  });
+  Future<void> saveToken(String token) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('access_token', token);
+  }
 
-  factory AuthResult.ok(UserModel user) =>
-      AuthResult._(success: true, user: user);
+  Future<String?> getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('access_token');
+  }
 
-  factory AuthResult.failure(String message) =>
-      AuthResult._(success: false, errorMessage: message);
-}
+ Future<Map<String, String>> _headers() async {
+    final token = await getToken();
+    return {
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+  }
 
-class AuthService {
-  AuthResult authenticate({
-    required String username,
-    required String password,
-  }) {
-    final cleanUsername = username.trim().toLowerCase();
-    final cleanPassword = password.trim();
+Future<Map<String, dynamic>> login(String username, String password) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/login'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'username': username,
+        'password': password,
+      }),
+    );
 
-    if (cleanUsername.isEmpty) {
-      return AuthResult.failure('Username wajib diisi.');
+    if (response.statusCode == 201 || response.statusCode == 200) {
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      await saveToken(data['accessToken']);
+      return data;
+    } else {
+      throw Exception('Login gagal: ${response.body}');
     }
-    if (cleanPassword.isEmpty) {
-      return AuthResult.failure('Password wajib diisi.');
-    }
+  }
 
-    for (final user in dummyUsers) {
-      if (user.username.toLowerCase() == cleanUsername) {
-        if (user.password == cleanPassword) {
-          return AuthResult.ok(user);
-        }
-        return AuthResult.failure('Password salah. Silakan periksa kembali.');
-      }
-    }
+  Future<List<dynamic>> getPonds() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/ponds'),
+      headers: await _headers(),
+    );
 
-    return AuthResult.failure('Username tidak terdaftar pada akun simulasi.');
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body) as List<dynamic>;
+    } else {
+      throw Exception('Gagal mengambil data kolam: ${response.body}');
+    }
+  }
+
+ Future<Map<String, dynamic>> createMonitoring(
+    Map<String, dynamic> payload,
+  ) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/monitoring'),
+      headers: await _headers(),
+      body: jsonEncode(payload),
+    );
+
+    if (response.statusCode == 201) {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } else {
+      throw Exception('Gagal simpan monitoring: ${response.body}');
+    }
   }
 }

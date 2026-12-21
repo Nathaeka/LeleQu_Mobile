@@ -1,3 +1,4 @@
+import 'package:lelequ/services/auth_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:lelequ/data/datasources/dummy_ponds.dart';
 import 'package:lelequ/features/more/models/business_models.dart';
@@ -59,6 +60,10 @@ class PeriodActivityLog {
 }
 
 class PondMonitoringController extends ChangeNotifier {
+  final ApiService _api = ApiService();
+  bool isLoadingApi = false;
+  String? apiError;
+
   final List<Pond> _ponds = List.of(initialDummyPonds);
   final List<CultivationPeriod> _periods = List.of(initialDummyPeriods);
   final List<HarvestRecord> _harvests = List.of(initialDummyHarvests);
@@ -247,7 +252,8 @@ class PondMonitoringController extends ChangeNotifier {
       actorRole: UserRole.employee,
       category: 'Monitoring',
       title: 'Peringatan kondisi kolam kritis',
-      detail: 'Kolam C (Periode 1) mencatat pH 8.5, air keruh pekat, mortalitas 14 ekor.',
+      detail:
+          'Kolam C (Periode 1) mencatat pH 8.5, air keruh pekat, mortalitas 14 ekor.',
       pondId: 'pond-c',
     ),
     AppActivityEntry(
@@ -267,7 +273,8 @@ class PondMonitoringController extends ChangeNotifier {
       actorRole: UserRole.manager,
       category: 'Stok',
       title: 'Panen sebagian Kolam A',
-      detail: '85 kg panen parsial disinkronkan ke stok & pengiriman ORD-2611-04.',
+      detail:
+          '85 kg panen parsial disinkronkan ke stok & pengiriman ORD-2611-04.',
       pondId: 'pond-a',
     ),
   ];
@@ -281,7 +288,13 @@ class PondMonitoringController extends ChangeNotifier {
       role: UserRole.manager,
       phone: '0811-2200-8811',
       active: true,
-      assignedPondNames: ['Kolam A1', 'Kolam A2', 'Kolam B1', 'Kolam B2', 'Kolam C1'],
+      assignedPondNames: [
+        'Kolam A1',
+        'Kolam A2',
+        'Kolam B1',
+        'Kolam B2',
+        'Kolam C1',
+      ],
     ),
     const ManagedEmployee(
       id: 'EMP-2024-014',
@@ -308,6 +321,99 @@ class PondMonitoringController extends ChangeNotifier {
   final List<PeriodActivityLog> _activities = [];
   final Map<String, Set<String>> _dynamicAssignedPondIds = {};
 
+  Future<void> loadPondsFromApi() async {
+    isLoadingApi = true;
+    apiError = null;
+    notifyListeners();
+
+    try {
+      final rawList = await _api.getPonds();
+
+      final List<Pond> loadedPonds = rawList.map((item) {
+        final map = item as Map<String, dynamic>;
+        final latest = map['latestMonitoring'] as Map<String, dynamic>?;
+
+        return Pond(
+          id: map['id']?.toString() ?? '',
+          code: map['code']?.toString() ?? '-',
+          name: map['name']?.toString() ?? 'Kolam Tanpa Nama',
+          type: map['type']?.toString() ?? 'Bioflok',
+          location: map['location']?.toString() ?? '-',
+          category: PondCategory.pembesaran,
+          maxCapacityKg: (map['maxCapacityKg'] as num?)?.toDouble() ?? 500.0,
+          operationalStatus: _mapOperationalStatus(
+            map['operationalStatus']?.toString(),
+          ),
+          activePeriodId: map['activePeriodId']?.toString(),
+          status: _mapHealthStatus(map['healthStatus']?.toString()),
+          fishActivity: latest?['fishActivity']?.toString() ?? 'Belum ada data',
+          fishAppetite: latest?['fishAppetite']?.toString() ?? 'Belum ada data',
+          feedResponse: latest?['feedResponse']?.toString() ?? 'Belum ada data',
+          physicalCondition:
+              latest?['physicalCondition']?.toString() ?? 'Belum ada data',
+          symptoms: latest?['symptoms']?.toString() ?? 'Tidak ada',
+          suspectedIssue: latest?['suspectedIssue']?.toString() ?? 'Tidak ada',
+          healthSummaryNote: map['notes']?.toString() ??
+              latest?['notes']?.toString() ??
+              'Data live dari backend LeleQu.',
+          waterTempC: (latest?['waterTempC'] as num?)?.toDouble() ?? 0.0,
+          waterPh: (latest?['waterPh'] as num?)?.toDouble() ?? 0.0,
+          waterClarity: latest?['waterCondition']?.toString() ?? 'Belum dicek',
+          waterCleanliness:
+              latest?['waterCleanliness']?.toString() ?? 'Belum dicek',
+          waterNote: latest?['notes']?.toString() ?? '-',
+          lastMonitoredAt: latest?['recordedAt'] != null
+              ? DateTime.tryParse(latest!['recordedAt'].toString()) ??
+                  DateTime.now()
+              : DateTime.tryParse(map['updatedAt']?.toString() ?? '') ??
+                  DateTime.now(),
+          lastMonitoredBy:
+              (map['createdBy'] as Map<String, dynamic>?)?['fullName']
+                      ?.toString() ??
+                  'Pegawai',
+        );
+      }).toList();
+
+      _ponds
+        ..clear()
+        ..addAll(loadedPonds);
+    } catch (e) {
+      apiError = e.toString();
+    } finally {
+      isLoadingApi = false;
+      notifyListeners();
+    }
+  }
+
+  PondOperationalStatus _mapOperationalStatus(String? val) {
+    switch (val?.toUpperCase()) {
+      case 'AKTIF':
+        return PondOperationalStatus.aktif;
+      case 'PASCA_PANEN':
+      case 'PASCAPANEN':
+        return PondOperationalStatus.pascaPanen;
+      case 'PERSIAPAN':
+        return PondOperationalStatus.persiapan;
+      case 'NONAKTIF':
+        return PondOperationalStatus.nonaktif;
+      default:
+        return PondOperationalStatus.aktif;
+    }
+  }
+
+  PondStatus _mapHealthStatus(String? val) {
+    switch (val?.toUpperCase()) {
+      case 'ATTENTION':
+      case 'PERLU_PERHATIAN':
+        return PondStatus.attention;
+      case 'CRITICAL':
+      case 'KRITIS':
+        return PondStatus.critical;
+      default:
+        return PondStatus.normal;
+    }
+  }
+
   List<Pond> get allPonds => List.unmodifiable(_ponds);
   List<StockBatch> get stockBatches => List.unmodifiable(_stockBatches);
   List<StockSyncMovement> get stockMovements =>
@@ -326,10 +432,10 @@ class PondMonitoringController extends ChangeNotifier {
       _stockBatches.fold<int>(0, (sum, b) => sum + b.quantityEkor);
   double get totalStockWeightKg =>
       _stockBatches.fold<double>(0, (sum, b) => sum + b.weightKg);
-  int get activeOrdersCount =>
-      _orders.where((o) => o.status.isActive).length;
-  double get activeOrdersWeightKg =>
-      _orders.where((o) => o.status.isActive).fold<double>(0, (s, o) => s + o.weightKg);
+  int get activeOrdersCount => _orders.where((o) => o.status.isActive).length;
+  double get activeOrdersWeightKg => _orders
+      .where((o) => o.status.isActive)
+      .fold<double>(0, (s, o) => s + o.weightKg);
   int get monthlyRevenueTotal =>
       _revenueEntries.fold<int>(0, (sum, r) => sum + r.amount);
 
@@ -416,9 +522,7 @@ class PondMonitoringController extends ChangeNotifier {
 
   List<HarvestRecord> visibleHarvestsFor(UserModel user) {
     final allowedIds = visiblePondsFor(user).map((p) => p.id).toSet();
-    final list = _harvests
-        .where((h) => allowedIds.contains(h.pondId))
-        .toList()
+    final list = _harvests.where((h) => allowedIds.contains(h.pondId)).toList()
       ..sort((a, b) => b.harvestDate.compareTo(a.harvestDate));
     return list;
   }
@@ -549,23 +653,20 @@ class PondMonitoringController extends ChangeNotifier {
       return 'Nama atau kode kolam sudah terdaftar.';
     }
 
-    final isActiveWithFish =
-        operationalStatus == PondOperationalStatus.aktif &&
-            initialPopulation > 0;
+    final isActiveWithFish = operationalStatus == PondOperationalStatus.aktif &&
+        initialPopulation > 0;
     final now = DateTime.now();
     final pondId = 'pond-${now.microsecondsSinceEpoch}';
     final periodId =
         isActiveWithFish ? 'per-${now.microsecondsSinceEpoch}' : null;
-    final maxCapKg =
-        double.parse((capacityFish / 8.5).toStringAsFixed(1));
+    final maxCapKg = double.parse((capacityFish / 8.5).toStringAsFixed(1));
 
     final newPond = Pond(
       id: pondId,
       code: trimmedCode,
       name: trimmedName,
       type: type.trim().isEmpty ? 'Bioflok' : type.trim(),
-      location:
-          location.trim().isEmpty ? 'Blok B · Sleman' : location.trim(),
+      location: location.trim().isEmpty ? 'Blok B · Sleman' : location.trim(),
       category: PondCategory.pembesaran,
       maxCapacityKg: maxCapKg,
       operationalStatus: operationalStatus,
@@ -574,8 +675,7 @@ class PondMonitoringController extends ChangeNotifier {
       fishActivity: isActiveWithFish ? 'Sehat' : 'Belum Ada Tebaran',
       fishAppetite: isActiveWithFish ? 'Baik' : 'Belum Ada Tebaran',
       feedResponse: isActiveWithFish ? 'Normal' : 'Belum Ada Tebaran',
-      physicalCondition:
-          isActiveWithFish ? 'Sehat & Mulus' : 'Persiapan Kolam',
+      physicalCondition: isActiveWithFish ? 'Sehat & Mulus' : 'Persiapan Kolam',
       symptoms: 'Tidak ada',
       suspectedIssue: 'Tidak ada',
       healthSummaryNote: notes.trim().isNotEmpty
@@ -600,8 +700,7 @@ class PondMonitoringController extends ChangeNotifier {
         .add(pondId);
 
     if (isActiveWithFish && periodId != null) {
-      final estKg =
-          double.parse((initialPopulation * 0.08).toStringAsFixed(1));
+      final estKg = double.parse((initialPopulation * 0.08).toStringAsFixed(1));
       _periods.insert(
         0,
         CultivationPeriod(
@@ -878,8 +977,7 @@ class PondMonitoringController extends ChangeNotifier {
     final periodIdx = _periods.indexWhere((p) => p.id == period.id);
 
     final isManager = actor.role == UserRole.manager;
-    final immediateConfirm =
-        harvestType == HarvestType.partial || isManager;
+    final immediateConfirm = harvestType == HarvestType.partial || isManager;
 
     final harvestId = 'hrv-${DateTime.now().microsecondsSinceEpoch}';
     var record = HarvestRecord(
@@ -1123,7 +1221,8 @@ class PondMonitoringController extends ChangeNotifier {
       actor: actor,
       category: 'Kolam',
       title: 'Pengajuan Periode $nextNum',
-      detail: '${pond.name}: $seedCount ekor (${initialWeightKg.toStringAsFixed(1)} kg).',
+      detail:
+          '${pond.name}: $seedCount ekor (${initialWeightKg.toStringAsFixed(1)} kg).',
       pondId: pond.id,
     );
 
@@ -1305,7 +1404,8 @@ class PondMonitoringController extends ChangeNotifier {
       title: confirmStockingNow
           ? 'Periode $nextNum Dimulai (Aktif)'
           : 'Periode $nextNum Menunggu Penebaran',
-      detail: '$seedCount ekor (${initialWeightKg.toStringAsFixed(1)} kg) dari $seedSource.',
+      detail:
+          '$seedCount ekor (${initialWeightKg.toStringAsFixed(1)} kg) dari $seedSource.',
     );
 
     notifyListeners();
@@ -1363,7 +1463,8 @@ class PondMonitoringController extends ChangeNotifier {
       actor: actor,
       category: 'Kolam',
       title: 'Penebaran Periode ${period.periodNumber} Dikonfirmasi',
-      detail: '$seedCount ekor (${weightKg.toStringAsFixed(1)} kg) aktif dibudidayakan.',
+      detail:
+          '$seedCount ekor (${weightKg.toStringAsFixed(1)} kg) aktif dibudidayakan.',
     );
 
     notifyListeners();
@@ -1391,9 +1492,11 @@ class PondMonitoringController extends ChangeNotifier {
 
     final pondIdx = _ponds.indexWhere((p) => p.id == period.pondId);
     if (pondIdx >= 0 && newStatus == PeriodStatus.siapPanen) {
-      _ponds[pondIdx] = _ponds[pondIdx].copyWith(category: PondCategory.siapPanen);
+      _ponds[pondIdx] =
+          _ponds[pondIdx].copyWith(category: PondCategory.siapPanen);
     } else if (pondIdx >= 0 && newStatus == PeriodStatus.pembesaran) {
-      _ponds[pondIdx] = _ponds[pondIdx].copyWith(category: PondCategory.pembesaran);
+      _ponds[pondIdx] =
+          _ponds[pondIdx].copyWith(category: PondCategory.pembesaran);
     }
 
     notifyListeners();
@@ -1435,7 +1538,8 @@ class PondMonitoringController extends ChangeNotifier {
       initialSeedCount: initialSeedCount,
       totalHarvestedWeightKg: totalHarvestedWeightKg,
       totalMortalityCount: totalMortalityCount,
-      harvestNote: harvestNote.trim().isEmpty ? period.harvestNote : harvestNote.trim(),
+      harvestNote:
+          harvestNote.trim().isEmpty ? period.harvestNote : harvestNote.trim(),
       historicalCorrections: [correction, ...period.historicalCorrections],
     );
 
@@ -1490,10 +1594,13 @@ class PondMonitoringController extends ChangeNotifier {
       final nextWeight = direction == StockDirection.masuk
           ? double.parse((existing.weightKg + weightKg).toStringAsFixed(1))
           : double.parse(
-              (existing.weightKg - weightKg).clamp(0.0, 999999.0).toStringAsFixed(1),
+              (existing.weightKg - weightKg)
+                  .clamp(0.0, 999999.0)
+                  .toStringAsFixed(1),
             );
       _stockBatches[bIdx] = existing.copyWith(
-        sizeGrade: sizeGrade.trim().isEmpty ? existing.sizeGrade : sizeGrade.trim(),
+        sizeGrade:
+            sizeGrade.trim().isEmpty ? existing.sizeGrade : sizeGrade.trim(),
         quantityEkor: nextQty,
         weightKg: nextWeight,
         updatedAt: DateTime.now(),
@@ -1533,8 +1640,10 @@ class PondMonitoringController extends ChangeNotifier {
     _addGlobalActivity(
       actor: actor,
       category: 'Stok',
-      title: '${direction == StockDirection.masuk ? 'Stok Masuk' : 'Stok Keluar'}: $reason',
-      detail: '${pond.name}: $quantityEkor ekor (${weightKg.toStringAsFixed(1)} kg).',
+      title:
+          '${direction == StockDirection.masuk ? 'Stok Masuk' : 'Stok Keluar'}: $reason',
+      detail:
+          '${pond.name}: $quantityEkor ekor (${weightKg.toStringAsFixed(1)} kg).',
       pondId: pond.id,
     );
 
@@ -1568,7 +1677,8 @@ class PondMonitoringController extends ChangeNotifier {
     final pond = findPondById(pondId);
     if (pond == null) return 'Kolam sumber tidak ditemukan.';
 
-    final orderNum = 'ORD-2611-${(_orders.length + 5).toString().padLeft(2, '0')}';
+    final orderNum =
+        'ORD-2611-${(_orders.length + 5).toString().padLeft(2, '0')}';
     final total = (weightKg * pricePerKg).round();
 
     _orders.insert(
@@ -1583,7 +1693,8 @@ class PondMonitoringController extends ChangeNotifier {
             : customerAddress.trim(),
         pondId: pond.id,
         pondName: pond.name,
-        sizeGrade: sizeGrade.trim().isEmpty ? 'Isi 8–9 ekor/kg' : sizeGrade.trim(),
+        sizeGrade:
+            sizeGrade.trim().isEmpty ? 'Isi 8–9 ekor/kg' : sizeGrade.trim(),
         weightKg: weightKg,
         pricePerKg: pricePerKg,
         totalAmount: total,
@@ -1599,7 +1710,8 @@ class PondMonitoringController extends ChangeNotifier {
       actor: actor,
       category: 'Pesanan',
       title: 'Pesanan baru $orderNum',
-      detail: '$customerName memesan ${weightKg.toStringAsFixed(0)} kg dari ${pond.name}.',
+      detail:
+          '$customerName memesan ${weightKg.toStringAsFixed(0)} kg dari ${pond.name}.',
       pondId: pond.id,
     );
 
@@ -1634,7 +1746,8 @@ class PondMonitoringController extends ChangeNotifier {
           weightKg: order.weightKg,
           amount: order.totalAmount,
           paymentMethod: order.paymentMethod,
-          notes: 'Pengiriman dari ${order.pondName} (${order.weightKg.toStringAsFixed(0)} kg)',
+          notes:
+              'Pengiriman dari ${order.pondName} (${order.weightKg.toStringAsFixed(0)} kg)',
         ),
       );
       _syncBatchOnHarvest(order.pondId, order.weightKg, null, false);
@@ -1667,7 +1780,8 @@ class PondMonitoringController extends ChangeNotifier {
     if (fullName.trim().isEmpty || username.trim().isEmpty) {
       return 'Nama dan username wajib diisi.';
     }
-    if (_employees.any((e) => e.username.toLowerCase() == username.trim().toLowerCase())) {
+    if (_employees.any(
+        (e) => e.username.toLowerCase() == username.trim().toLowerCase())) {
       return 'Username sudah terdaftar.';
     }
     _employees.add(
@@ -1675,7 +1789,8 @@ class PondMonitoringController extends ChangeNotifier {
         id: 'usr-${DateTime.now().microsecondsSinceEpoch}',
         username: username.trim().toLowerCase(),
         fullName: fullName.trim(),
-        jobTitle: jobTitle.trim().isEmpty ? 'Pegawai Operasional' : jobTitle.trim(),
+        jobTitle:
+            jobTitle.trim().isEmpty ? 'Pegawai Operasional' : jobTitle.trim(),
         role: UserRole.employee,
         phone: phone.trim(),
         active: true,
@@ -1686,7 +1801,8 @@ class PondMonitoringController extends ChangeNotifier {
       actor: actor,
       category: 'Pengguna',
       title: 'Pegawai baru ditambahkan',
-      detail: '${fullName.trim()} ditugaskan pada ${assignedPondNames.join(', ')}.',
+      detail:
+          '${fullName.trim()} ditugaskan pada ${assignedPondNames.join(', ')}.',
     );
     notifyListeners();
     return null;

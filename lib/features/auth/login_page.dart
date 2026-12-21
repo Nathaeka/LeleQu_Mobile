@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../data/datasources/dummy_users.dart';
+import '../../services/auth_service.dart';
 import '../../shared/layouts/app_shell.dart';
-
 import '../../shared/navigation/main_wrapper.dart';
 
 class LoginPage extends StatefulWidget {
@@ -13,46 +13,64 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _usernameController = TextEditingController(text: 'bambang');
-  final _passwordController = TextEditingController(text: 'bambang123');
+  final _usernameController = TextEditingController(text: 'tomo');
+  final _passwordController = TextEditingController(text: 'tomo123');
+  final _api = ApiService();
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
     final username = _usernameController.text.trim();
     final password = _passwordController.text;
 
-    if (username == 'bambang' && password == 'bambang123') {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const MainNavigationWrapper()),
+    if (username.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Username dan sandi wajib diisi.')),
       );
       return;
     }
 
-    if (username == 'tomo' && password == 'tomo123') {
-      final employee = dummyUsers[1];
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (ctx) => AppShell(
-            currentUser: employee,
-            onLogout: () => Navigator.pushReplacement(
-              ctx,
-              MaterialPageRoute(builder: (_) => const LoginPage()),
+    setState(() => _isLoading = true);
+
+    try {
+      // Login ke backend NestJS agar token JWT tersimpan
+      await _api.login(username, password);
+
+      if (!mounted) return;
+
+      if (username == 'bambang') {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const MainNavigationWrapper()),
+        );
+      } else {
+        final employee = dummyUsers[1];
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (ctx) => AppShell(
+              currentUser: employee,
+              onLogout: () => Navigator.pushReplacement(
+                ctx,
+                MaterialPageRoute(builder: (_) => const LoginPage()),
+              ),
             ),
           ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Login gagal: $e'),
+          backgroundColor: Colors.red.shade700,
         ),
       );
-      return;
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Username atau password salah (Admin: bambang/bambang123, Pegawai: tomo/tomo123)',
-        ),
-      ),
-    );
   }
 
   @override
@@ -68,7 +86,6 @@ class _LoginPageState extends State<LoginPage> {
       backgroundColor: const Color(0xFF14452F),
       body: Stack(
         children: [
-          // Dekorasi lingkaran halus di latar belakang
           Positioned(
             top: -80,
             right: -60,
@@ -106,7 +123,6 @@ class _LoginPageState extends State<LoginPage> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Logo & Brand Header
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -151,8 +167,6 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                     const SizedBox(height: 32),
-
-                    // Kartu Form Login
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
@@ -256,7 +270,7 @@ class _LoginPageState extends State<LoginPage> {
                               width: 190,
                               height: 46,
                               child: ElevatedButton(
-                                onPressed: _handleLogin,
+                                onPressed: _isLoading ? null : _handleLogin,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFFD9D9D9),
                                   foregroundColor: const Color(0xFF14452F),
@@ -265,13 +279,22 @@ class _LoginPageState extends State<LoginPage> {
                                     borderRadius: BorderRadius.circular(24),
                                   ),
                                 ),
-                                child: const Text(
-                                  'Login',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                                child: _isLoading
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Color(0xFF14452F),
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Login',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                               ),
                             ),
                           ),
