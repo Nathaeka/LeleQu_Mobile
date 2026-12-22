@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lelequ/services/business_api_service.dart';
 
 import '../../shared/widgets/lelequ_app_bar.dart';
 
@@ -16,6 +17,13 @@ class _IncomePageState extends State<IncomePage>
   String _selectedPeriod = 'Semua';
   late final AnimationController _chartController;
 
+  bool _isLoading = false;
+  String? _errorMessage;
+  int _totalRevenue = 0;
+  double _totalWeightKg = 0;
+  int _transactionCount = 0;
+  List<Map<String, dynamic>> _transactions = const [];
+
   @override
   void initState() {
     super.initState();
@@ -26,6 +34,61 @@ class _IncomePageState extends State<IncomePage>
     if (widget.isActive) {
       _chartController.forward();
     }
+    _loadIncomeReport();
+  }
+
+  String get _apiPeriod {
+    switch (_selectedPeriod) {
+      case 'Hari Ini':
+        return 'today';
+      case 'Bulan Ini':
+        return 'month';
+      default:
+        return 'all';
+    }
+  }
+
+  Future<void> _loadIncomeReport() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final data = await BusinessApiService.instance.getIncomeReport(
+        period: _apiPeriod,
+      );
+      if (!mounted) return;
+      setState(() {
+        _totalRevenue = (data['totalRevenue'] as num?)?.round() ?? 0;
+        _totalWeightKg = (data['totalWeightKg'] as num?)?.toDouble() ?? 0;
+        _transactionCount = (data['transactionCount'] as num?)?.toInt() ?? 0;
+        _transactions = List<Map<String, dynamic>>.from(
+          (data['transactions'] as List?) ?? const [],
+        );
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMessage = e.toString());
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  String _formatRupiah(int amount) {
+    final digits = amount.abs().toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < digits.length; i++) {
+      final reverseIndex = digits.length - i;
+      buffer.write(digits[i]);
+      if (reverseIndex > 1 && reverseIndex % 3 == 1) {
+        buffer.write('.');
+      }
+    }
+    return 'Rp$buffer';
   }
 
   @override
@@ -103,6 +166,7 @@ class _IncomePageState extends State<IncomePage>
                       onTap: () {
                         setState(() => _selectedPeriod = tab);
                         _chartController.forward(from: 0.0);
+                        _loadIncomeReport();
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -130,6 +194,43 @@ class _IncomePageState extends State<IncomePage>
               ),
             ),
             const SizedBox(height: 14),
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: LinearProgressIndicator(minHeight: 3),
+              ),
+            if (_errorMessage != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEE2E2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.cloud_off_rounded,
+                      size: 18,
+                      color: Color(0xFFB91C1C),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Gagal memuat laporan: $_errorMessage',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFB91C1C),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _loadIncomeReport,
+                      child: const Text('Coba Lagi'),
+                    ),
+                  ],
+                ),
+              ),
 
             // Kartu Total Pendapatan
             Container(
@@ -145,18 +246,18 @@ class _IncomePageState extends State<IncomePage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'TOTAL PENDAPATAN (BULAN MEI)',
-                        style: TextStyle(
+                        'TOTAL PENDAPATAN (${_selectedPeriod.toUpperCase()})',
+                        style: const TextStyle(
                           color: Color(0xFFCDE8D8),
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      Icon(
+                      const Icon(
                         Icons.calendar_today_outlined,
                         color: Color(0xFFCDE8D8),
                         size: 16,
@@ -164,9 +265,9 @@ class _IncomePageState extends State<IncomePage>
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Rp3.750.000',
-                    style: TextStyle(
+                  Text(
+                    _formatRupiah(_totalRevenue),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
@@ -177,10 +278,13 @@ class _IncomePageState extends State<IncomePage>
                     children: [
                       _buildMiniPill(
                         Icons.check_circle_outline,
-                        '15 Transaksi Selesai',
+                        '$_transactionCount Transaksi Selesai',
                       ),
                       const SizedBox(width: 8),
-                      _buildMiniPill(Icons.scale_outlined, '150 kg terjual'),
+                      _buildMiniPill(
+                        Icons.scale_outlined,
+                        '${_totalWeightKg.toStringAsFixed(0)} kg terjual',
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -382,10 +486,10 @@ class _IncomePageState extends State<IncomePage>
                     color: const Color(0xFFE5EFE9),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Text(
-                    '15 Transaksi\nSelesai',
+                  child: Text(
+                    '$_transactionCount Transaksi\nSelesai',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF14452F),
@@ -395,38 +499,35 @@ class _IncomePageState extends State<IncomePage>
               ],
             ),
             const SizedBox(height: 12),
-            _buildCompletedSaleCard(
-              icon: Icons.storefront_outlined,
-              name: 'Pak Budi',
-              sub: 'Warung Lesehan • 25 Mei 20',
-              weight: '20 kg',
-              method: 'Metode Tunai',
-              amount: 'Rp500.000',
-            ),
-            _buildCompletedSaleCard(
-              icon: Icons.shopping_bag_outlined,
-              name: 'Bu Siti',
-              sub: 'Pasar Tradisional • 24 Mei 20',
-              weight: '15 kg',
-              method: 'Transfer Bank',
-              amount: 'Rp375.000',
-            ),
-            _buildCompletedSaleCard(
-              icon: Icons.restaurant_outlined,
-              name: 'Catering Sedap',
-              sub: 'Pesanan Skala Besar • 22',
-              weight: '40 kg',
-              method: 'Transfer Bank',
-              amount: 'Rp1.000.000',
-            ),
-            _buildCompletedSaleCard(
-              icon: Icons.person_outline,
-              name: 'MBG Kutasari',
-              sub: 'Pesanan Skala Besar',
-              weight: '100 kg',
-              method: 'Tunai',
-              amount: 'Rp2.500.000',
-            ),
+            if (_transactions.isEmpty && !_isLoading)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE0EFE5)),
+                ),
+                child: const Text(
+                  'Belum ada transaksi selesai pada periode ini.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              )
+            else
+              ..._transactions.map((tx) {
+                final weight = (tx['weightKg'] as num?)?.toDouble() ?? 0;
+                final total = (tx['totalAmount'] as num?)?.round() ?? 0;
+                final method = (tx['paymentMethod'] ?? 'COD').toString();
+                return _buildCompletedSaleCard(
+                  icon: Icons.storefront_outlined,
+                  name: (tx['customerName'] ?? '-').toString(),
+                  sub: '${tx['orderNumber'] ?? '-'} • ${tx['customerType'] ?? ''}',
+                  weight: '${weight.toStringAsFixed(0)} kg',
+                  method: method,
+                  amount: _formatRupiah(total),
+                );
+              }),
             const SizedBox(height: 12),
 
             // Tombol Unduh PDF

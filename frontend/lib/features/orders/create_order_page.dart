@@ -853,8 +853,7 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                   final methodLabel = _paymentMethod == 'Tunai / COD'
                       ? 'COD / Cash'
                       : _paymentMethod;
-                  final payBadge =
-                      _paymentStatus == 'Lunas' ? 'Lunas' : 'Belum Lunas';
+                  final payBadge = _paymentStatus;
                   final dpNum =
                       int.tryParse(_dpController.text.trim()) ?? 0;
                   final payStatusText = _paymentStatus == 'Lunas'
@@ -880,6 +879,7 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                     'paymentMethod': methodLabel,
                     'paymentBadge': payBadge,
                     'paymentStatus': payStatusText,
+                    'dpAmount': _paymentStatus == 'Uang DP' ? dpNum : 0,
                     'schedule':
                         '${_formatDateLabel(_pickupDate)} • ${_formatTimeLabel(_pickupTime)}',
                     'status': 'Diproses',

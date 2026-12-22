@@ -35,8 +35,13 @@ class _OrdersPageState extends State<OrdersPage> {
         return Scaffold(
       backgroundColor: const Color(0xFFF3FBF5),
       appBar: widget.isEmployee ? null : const LeleQuAppBar(),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      body: RefreshIndicator(
+        onRefresh: () => DummyOrdersStore.instance.syncFromApi(
+          includeAdminReports: !widget.isEmployee,
+        ),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -73,14 +78,25 @@ class _OrdersPageState extends State<OrdersPage> {
                       MaterialPageRoute(builder: (_) => const CreateOrderPage()),
                     );
                     if (newOrder != null) {
-                      DummyOrdersStore.instance.addOrder(newOrder);
-                      messenger.showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Pesanan ${newOrder['name']} dicatat & dikirim ke pegawai',
+                      try {
+                        await DummyOrdersStore.instance.addOrder(newOrder);
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Pesanan ${newOrder['name']} dicatat & dikirim ke pegawai',
+                            ),
                           ),
-                        ),
-                      );
+                        );
+                      } catch (e) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Gagal menyimpan pesanan: $e',
+                            ),
+                            backgroundColor: const Color(0xFFC93B3B),
+                          ),
+                        );
+                      }
                     }
                   },
                   icon: const Icon(Icons.add_circle_outline, size: 18),
@@ -474,6 +490,7 @@ class _OrdersPageState extends State<OrdersPage> {
               );
             }),
           ],
+        ),
         ),
       ),
     );

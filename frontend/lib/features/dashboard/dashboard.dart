@@ -31,6 +31,43 @@ class DashboardPage extends StatelessWidget {
             child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (DummyOrdersStore.instance.isSyncing)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: LinearProgressIndicator(minHeight: 3),
+              ),
+            if (DummyOrdersStore.instance.lastSyncError != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEE2E2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.cloud_off_rounded,
+                      size: 18,
+                      color: Color(0xFFB91C1C),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Gagal memuat data server: ${DummyOrdersStore.instance.lastSyncError}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFB91C1C),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: DummyOrdersStore.instance.syncFromApi,
+                      child: const Text('Coba Lagi'),
+                    ),
+                  ],
+                ),
+              ),
             const Text(
               'Selamat datang, Bambang',
               style: TextStyle(
@@ -96,18 +133,18 @@ class DashboardPage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    'Rp3.750.000',
-                    style: TextStyle(
+                  Text(
+                    DummyOrdersStore.instance.formattedMonthlyRevenue,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Total penjualan yang selesai bulan ini',
-                    style: TextStyle(color: Color(0xFFCDE8D8), fontSize: 12),
+                  Text(
+                    'Total penjualan selesai bulan ini (${DummyOrdersStore.instance.completedOrdersThisMonth} transaksi)',
+                    style: const TextStyle(color: Color(0xFFCDE8D8), fontSize: 12),
                   ),
                   const SizedBox(height: 14),
                   Container(
