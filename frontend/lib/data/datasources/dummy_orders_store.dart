@@ -267,6 +267,19 @@ class DummyOrdersStore extends ChangeNotifier {
     }
   }
 
+  static String _toApiPaymentStatus(String? label) {
+    switch ((label ?? '').toLowerCase()) {
+      case 'lunas':
+        return 'LUNAS';
+      case 'uang dp':
+        return 'UANG_DP';
+      case 'dibatalkan':
+        return 'DIBATALKAN';
+      default:
+        return 'BELUM_LUNAS';
+    }
+  }
+
   static String _orderStatusLabel(String? raw) {
     switch (raw?.toUpperCase()) {
       case 'MENUNGGU':
@@ -352,7 +365,8 @@ class DummyOrdersStore extends ChangeNotifier {
     };
   }
 
-  Future<void> syncFromApi() async {
+  // Assisted-by: Antigravity:gemini-4-neon (2026-12-22)
+  Future<void> syncFromApi({bool includeAdminReports = true}) async {
     if (_isSyncing) return;
     _isSyncing = true;
     _lastSyncError = null;
@@ -363,13 +377,13 @@ class DummyOrdersStore extends ChangeNotifier {
         BusinessApiService.instance.getOrders(),
         BusinessApiService.instance.getStockSummary(),
         BusinessApiService.instance.getNotifications(isRead: false),
-        BusinessApiService.instance.getDashboardReport(),
+        if (includeAdminReports)
+          BusinessApiService.instance.getDashboardReport(),
       ]);
 
       final apiOrders = results[0] as List<Map<String, dynamic>>;
       final stockSummary = results[1] as Map<String, dynamic>;
       final notifPayload = results[2] as Map<String, dynamic>;
-      final dashboardReport = results[3] as Map<String, dynamic>;
 
       _orders
         ..clear()
@@ -377,10 +391,13 @@ class DummyOrdersStore extends ChangeNotifier {
 
       _currentStock = (stockSummary['currentStockKg'] as num?)?.round() ?? 0;
       _totalStockIn = (stockSummary['totalStockInKg'] as num?)?.round() ?? 0;
-      _monthlyRevenue =
-          (dashboardReport['monthlyRevenue'] as num?)?.round() ?? 0;
-      _completedOrdersThisMonth =
-          (dashboardReport['completedOrdersThisMonth'] as num?)?.toInt() ?? 0;
+      if (includeAdminReports && results.length > 3) {
+        final dashboardReport = results[3] as Map<String, dynamic>;
+        _monthlyRevenue =
+            (dashboardReport['monthlyRevenue'] as num?)?.round() ?? 0;
+        _completedOrdersThisMonth =
+            (dashboardReport['completedOrdersThisMonth'] as num?)?.toInt() ?? 0;
+      }
       final mutations = List<Map<String, dynamic>>.from(
         stockSummary['recentMutations'] as List,
       );
@@ -468,42 +485,44 @@ class DummyOrdersStore extends ChangeNotifier {
     );
   }
 
-  void addOrder(Map<String, dynamic> newOrder) {
-    newOrder['isNew'] = true;
-    _orders.insert(0, newOrder);
-    notifyListeners();
-
+  // Assisted-by: Antigravity:gemini-4-neon (2026-12-22)
+  Future<void> addOrder(Map<String, dynamic> newOrder) async {
     final weightKg = _parseWeightKg(newOrder['weight']);
     final pricePerKg = _parseIntAmount(
       newOrder['unitPrice'] ?? newOrder['pricePerKg'],
       25000,
     );
-    unawaited(
-      BusinessApiService.instance
-          .createOrder({
-            if (newOrder['orderNumber'] != null)
-              'orderNumber': newOrder['orderNumber'].toString(),
-            'customerName': (newOrder['name'] ?? 'Pelanggan').toString(),
-            'customerPhone': (newOrder['phone'] ?? '-').toString(),
-            'customerType':
-                (newOrder['customerType'] ?? 'Pesanan WhatsApp').toString(),
-            'productType': _toApiProductType(newOrder['productName']?.toString()),
-            if (newOrder['productDetail'] != null)
-              'productDetail': newOrder['productDetail'].toString(),
-            'weightKg': weightKg > 0 ? weightKg : 1,
-            'pricePerKg': pricePerKg > 0 ? pricePerKg : 25000,
-            'paymentMethod':
-                _toApiPaymentMethod(newOrder['paymentMethod']?.toString()),
-            'status': _toApiOrderStatus(newOrder['status']?.toString()),
-            if (newOrder['schedule'] != null)
-              'scheduleNote': newOrder['schedule'].toString(),
-          })
-          .then((_) => syncFromApi())
-          .catchError((Object e) {
-            _lastSyncError = e.toString();
-            debugPrint('addOrder API error: $e');
-          }),
-    );
+    final dpAmount = newOrder['dpAmount'] is int
+        ? newOrder['dpAmount'] as int
+        : _parseIntAmount(newOrder['dpAmount'], 0);
+
+    try {
+      await BusinessApiService.instance.createOrder({
+        'customerName': (newOrder['name'] ?? 'Pelanggan').toString(),
+        'customerPhone': (newOrder['phone'] ?? '-').toString(),
+        'customerType':
+            (newOrder['customerType'] ?? 'Pesanan WhatsApp').toString(),
+        'productType': _toApiProductType(newOrder['productName']?.toString()),
+        if (newOrder['productDetail'] != null)
+          'productDetail': newOrder['productDetail'].toString(),
+        'weightKg': weightKg > 0 ? weightKg : 1,
+        'pricePerKg': pricePerKg > 0 ? pricePerKg : 25000,
+        if (dpAmount > 0) 'dpAmount': dpAmount,
+        'paymentMethod':
+            _toApiPaymentMethod(newOrder['paymentMethod']?.toString()),
+        'paymentStatus':
+            _toApiPaymentStatus(newOrder['paymentBadge']?.toString()),
+        'status': _toApiOrderStatus(newOrder['status']?.toString()),
+        if (newOrder['schedule'] != null)
+          'scheduleNote': newOrder['schedule'].toString(),
+      });
+      await syncFromApi();
+    } catch (e) {
+      _lastSyncError = e.toString();
+      debugPrint('addOrder API error: $e');
+      notifyListeners();
+      rethrow;
+    }
   }
 
   void markOrderSeen(Map<String, dynamic> order) {

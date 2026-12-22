@@ -41,7 +41,9 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     _pondController = PondMonitoringController();
     _pondController.syncFromApi();
-    DummyOrdersStore.instance.syncFromApi();
+    DummyOrdersStore.instance.syncFromApi(
+      includeAdminReports: widget.currentUser.role == UserRole.manager,
+    );
   }
 
   @override
@@ -87,6 +89,12 @@ class _AppShellState extends State<AppShell> {
       }
       _currentRoute = targetRoute;
     });
+
+    if (targetRoute == AppRouteId.orders) {
+      DummyOrdersStore.instance.syncFromApi(
+        includeAdminReports: widget.currentUser.role == UserRole.manager,
+      );
+    }
   }
 
   void _openMonitoringForPond(String pondId) {
