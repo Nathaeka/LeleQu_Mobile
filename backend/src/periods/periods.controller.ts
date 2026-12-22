@@ -63,14 +63,17 @@ export class PeriodsController {
 
   @Patch('requests/:id/approve')
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
-  approveRequest(@Param('id') id: string) {
-    return this.periodsService.approveRequest(id);
+  approveRequest(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUserPayload,
+  ) {
+    return this.periodsService.approveRequest(id, user);
   }
 
   @Patch('requests/:id/reject')
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
-  rejectRequest(@Param('id') id: string) {
-    return this.periodsService.rejectRequest(id);
+  rejectRequest(@Param('id') id: string, @CurrentUser() user: AuthUserPayload) {
+    return this.periodsService.rejectRequest(id, user);
   }
 
   @Get(':id')

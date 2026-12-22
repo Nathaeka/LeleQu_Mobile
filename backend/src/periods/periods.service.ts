@@ -210,15 +210,6 @@ export class PeriodsService {
     const proposedPeriodNumber =
       dto.proposedPeriodNumber ?? (latestPeriod?.periodNumber ?? 0) + 1;
 
-    let requesterName = dto.requestedBy?.trim();
-    if (!requesterName) {
-      const dbUser = await this.prisma.user.findUnique({
-        where: { id: user.userId },
-        select: { fullName: true, username: true },
-      });
-      requesterName = dbUser?.fullName ?? user.username;
-    }
-
     return this.prisma.periodRequest.create({
       data: {
         pondId: dto.pondId,
@@ -228,18 +219,21 @@ export class PeriodsService {
         plannedStockingDate: new Date(dto.plannedStockingDate),
         seedSource: dto.seedSource?.trim(),
         notes: dto.notes?.trim(),
-        requestedBy: requesterName,
+        requestedBy: user.userId,
         status: PeriodRequestStatus.PENDING,
       },
       include: {
         pond: {
           select: { id: true, code: true, name: true },
         },
+        requester: {
+          select: { id: true, fullName: true, username: true },
+        },
       },
     });
   }
 
-  async approveRequest(id: string) {
+  async approveRequest(id: string, user: AuthUserPayload) {
     const request = await this.prisma.periodRequest.findUnique({
       where: { id },
       include: { pond: true },
@@ -268,11 +262,6 @@ export class PeriodsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const updatedRequest = await tx.periodRequest.update({
-        where: { id },
-        data: { status: PeriodRequestStatus.APPROVED },
-      });
-
       const period = await tx.cultivationPeriod.create({
         data: {
           pondId: request.pondId,
@@ -287,6 +276,16 @@ export class PeriodsService {
         include: { pond: true },
       });
 
+      const updatedRequest = await tx.periodRequest.update({
+        where: { id },
+        data: {
+          status: PeriodRequestStatus.APPROVED,
+          reviewedBy: user.userId,
+          reviewedAt: new Date(),
+          createdPeriodId: period.id,
+        },
+      });
+
       await tx.pond.update({
         where: { id: request.pondId },
         data: { operationalStatus: PondOperationalStatus.AKTIF },
@@ -296,7 +295,7 @@ export class PeriodsService {
     });
   }
 
-  async rejectRequest(id: string) {
+  async rejectRequest(id: string, user: AuthUserPayload) {
     const request = await this.prisma.periodRequest.findUnique({
       where: { id },
     });
@@ -313,7 +312,11 @@ export class PeriodsService {
 
     return this.prisma.periodRequest.update({
       where: { id },
-      data: { status: PeriodRequestStatus.REJECTED },
+      data: {
+        status: PeriodRequestStatus.REJECTED,
+        reviewedBy: user.userId,
+        reviewedAt: new Date(),
+      },
     });
   }
 }
