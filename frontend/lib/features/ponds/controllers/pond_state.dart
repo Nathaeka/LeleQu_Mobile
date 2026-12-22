@@ -2011,4 +2011,42 @@ class PondMonitoringController extends ChangeNotifier {
     await PondsApiService.instance.createPeriodRequest(payload);
     await syncFromApi();
   }
+
+  Future<void> syncCreatePondToApi(Map<String, dynamic> payload) async {
+    await PondsApiService.instance.createPond(payload);
+    await syncFromApi();
+  }
+
+  Future<void> syncUpdatePondToApi(
+    String id,
+    Map<String, dynamic> payload,
+  ) async {
+    await PondsApiService.instance.updatePond(id, payload);
+    await syncFromApi();
+  }
+
+  Future<void> syncCreatePeriodToApi(Map<String, dynamic> payload) async {
+    await PondsApiService.instance.createPeriod(payload);
+    await syncFromApi();
+  }
+
+  Future<void> syncApprovePeriodRequestToApi(String id) async {
+    await PondsApiService.instance.approvePeriodRequest(id);
+    await syncFromApi();
+  }
+
+  Future<void> syncRejectPeriodRequestToApi(String id) async {
+    await PondsApiService.instance.rejectPeriodRequest(id);
+    await syncFromApi();
+  }
+
+  Future<void> syncConfirmHarvestToApi(String id) async {
+    await HarvestsApiService.instance.confirmHarvest(id);
+    await syncFromApi();
+  }
+
+  Future<void> syncRejectHarvestToApi(String id) async {
+    await HarvestsApiService.instance.rejectHarvest(id);
+    await syncFromApi();
+  }
 }

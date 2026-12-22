@@ -118,6 +118,8 @@ class DummyOrdersStore extends ChangeNotifier {
 
   int _currentStock = 125;
   int _totalStockIn = 200;
+  int _monthlyRevenue = 0;
+  int _completedOrdersThisMonth = 0;
   int _unreadNotificationCount = 0;
   bool _isSyncing = false;
   String? _lastSyncError;
@@ -168,6 +170,9 @@ class DummyOrdersStore extends ChangeNotifier {
   List<Map<String, dynamic>> get orders => _orders;
   int get currentStock => _currentStock;
   int get totalStockIn => _totalStockIn;
+  int get monthlyRevenue => _monthlyRevenue;
+  int get completedOrdersThisMonth => _completedOrdersThisMonth;
+  String get formattedMonthlyRevenue => _formatRupiah(_monthlyRevenue);
   List<Map<String, dynamic>> get stockActivities => _stockActivities;
   bool get isSyncing => _isSyncing;
   String? get lastSyncError => _lastSyncError;
@@ -358,11 +363,13 @@ class DummyOrdersStore extends ChangeNotifier {
         BusinessApiService.instance.getOrders(),
         BusinessApiService.instance.getStockSummary(),
         BusinessApiService.instance.getNotifications(isRead: false),
+        BusinessApiService.instance.getDashboardReport(),
       ]);
 
       final apiOrders = results[0] as List<Map<String, dynamic>>;
       final stockSummary = results[1] as Map<String, dynamic>;
       final notifPayload = results[2] as Map<String, dynamic>;
+      final dashboardReport = results[3] as Map<String, dynamic>;
 
       _orders
         ..clear()
@@ -370,6 +377,10 @@ class DummyOrdersStore extends ChangeNotifier {
 
       _currentStock = (stockSummary['currentStockKg'] as num?)?.round() ?? 0;
       _totalStockIn = (stockSummary['totalStockInKg'] as num?)?.round() ?? 0;
+      _monthlyRevenue =
+          (dashboardReport['monthlyRevenue'] as num?)?.round() ?? 0;
+      _completedOrdersThisMonth =
+          (dashboardReport['completedOrdersThisMonth'] as num?)?.toInt() ?? 0;
       final mutations = List<Map<String, dynamic>>.from(
         stockSummary['recentMutations'] as List,
       );

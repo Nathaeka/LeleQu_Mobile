@@ -51,6 +51,7 @@ class _StartPeriodSheetBodyState extends State<_StartPeriodSheetBody> {
   final _notesController = TextEditingController();
   DateTime _plannedDate = DateTime.now().add(const Duration(days: 1));
   bool _confirmStockingNow = true;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -79,7 +80,8 @@ class _StartPeriodSheetBodyState extends State<_StartPeriodSheetBody> {
     return '$d/$m/${dt.year}';
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_isSubmitting) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final seedCount = int.tryParse(_seedCountController.text.trim()) ?? 0;
     final weightKg =
@@ -87,29 +89,36 @@ class _StartPeriodSheetBodyState extends State<_StartPeriodSheetBody> {
             0;
     final isManager = widget.currentUser.role == UserRole.manager;
 
+    setState(() => _isSubmitting = true);
     String? error;
-    if (isManager) {
-      error = widget.controller.createDirectPeriod(
-        actor: widget.currentUser,
-        pondId: widget.pond.id,
-        seedCount: seedCount,
-        initialWeightKg: weightKg,
-        plannedStockingDate: _plannedDate,
-        seedSource: _seedSourceController.text.trim(),
-        confirmStockingNow: _confirmStockingNow,
-      );
-    } else {
-      error = widget.controller.submitPeriodRequest(
-        actor: widget.currentUser,
-        pondId: widget.pond.id,
-        seedCount: seedCount,
-        initialWeightKg: weightKg,
-        plannedStockingDate: _plannedDate,
-        seedSource: _seedSourceController.text.trim(),
-        notes: _notesController.text.trim(),
-      );
+    try {
+      if (isManager) {
+        await widget.controller.syncCreatePeriodToApi({
+          'pondId': widget.pond.id,
+          'startDate': _plannedDate.toUtc().toIso8601String(),
+          'seedSource': _seedSourceController.text.trim(),
+          'initialSeedCount': seedCount,
+          'estimatedWeightKg': weightKg,
+        });
+      } else {
+        await widget.controller.syncCreatePeriodRequestToApi({
+          'pondId': widget.pond.id,
+          'seedCount': seedCount,
+          'initialWeightKg': weightKg,
+          'plannedStockingDate': _plannedDate.toUtc().toIso8601String(),
+          'seedSource': _seedSourceController.text.trim(),
+          'notes': _notesController.text.trim(),
+        });
+      }
+    } catch (e) {
+      error = 'Gagal menyimpan periode ke server: $e';
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
     }
 
+    if (!mounted) return;
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error), backgroundColor: AppColors.errorText),
@@ -261,10 +270,21 @@ class _StartPeriodSheetBodyState extends State<_StartPeriodSheetBody> {
                 ),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: _submit,
-                child: Text(
-                  isManager ? 'Buat Periode $nextNum' : 'Kirim Pengajuan Periode',
-                ),
+                onPressed: _isSubmitting ? null : _submit,
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        isManager
+                            ? 'Buat Periode $nextNum'
+                            : 'Kirim Pengajuan Periode',
+                      ),
               ),
             ],
           ),
@@ -311,14 +331,15 @@ Future<void> showReviewRequestDialog({
       ),
       actions: [
         TextButton(
-          onPressed: () {
-            final err = controller.reviewPeriodRequest(
-              actor: currentUser,
-              requestId: request.id,
-              approve: false,
-              reviewNote: noteController.text.trim(),
-            );
-            Navigator.of(ctx).pop();
+          onPressed: () async {
+            String? err;
+            try {
+              await controller.syncRejectPeriodRequestToApi(request.id);
+            } catch (e) {
+              err = 'Gagal menolak pengajuan: $e';
+            }
+            if (ctx.mounted) Navigator.of(ctx).pop();
+            if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(err ?? 'Pengajuan ditolak.'),
@@ -333,19 +354,19 @@ Future<void> showReviewRequestDialog({
           ),
         ),
         FilledButton(
-          onPressed: () {
-            final err = controller.reviewPeriodRequest(
-              actor: currentUser,
-              requestId: request.id,
-              approve: true,
-              reviewNote: noteController.text.trim(),
-            );
-            Navigator.of(ctx).pop();
+          onPressed: () async {
+            String? err;
+            try {
+              await controller.syncApprovePeriodRequestToApi(request.id);
+            } catch (e) {
+              err = 'Gagal menyetujui pengajuan: $e';
+            }
+            if (ctx.mounted) Navigator.of(ctx).pop();
+            if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  err ??
-                      'Pengajuan disetujui. Status periode: Menunggu Penebaran.',
+                  err ?? 'Pengajuan disetujui dan periode baru aktif.',
                 ),
                 backgroundColor: err != null
                     ? AppColors.errorText

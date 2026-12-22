@@ -68,6 +68,7 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
   String _feedResponse = 'Responsif Cepat';
   String _physicalCondition = 'Sehat & Mulus';
   PondStatus _resultStatus = PondStatus.normal;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -218,6 +219,10 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
     final ph = double.parse(_phController.text.replaceAll(',', '.'));
     final mortality = int.tryParse(_mortalityController.text) ?? 0;
 
+    final notesText = _notesController.text.trim().isEmpty
+        ? 'Pemeriksaan rutin kolam.'
+        : _notesController.text.trim();
+
     String? errorMsg;
     if (widget.editingRecord != null) {
       errorMsg = widget.controller.updateMonitoringRecord(
@@ -244,37 +249,29 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
         ),
       );
     } else {
-      errorMsg = widget.controller.addMonitoringRecord(
-        widget.currentUser,
-        MonitoringRecord(
-          id: 'mon-${DateTime.now().millisecondsSinceEpoch}',
-          pondId: pond.id,
-          pondName: pond.name,
-          periodId: activePeriod!.id,
-          periodNumber: activePeriod.periodNumber,
-          recordedAt: _selectedDateTime,
-          officerName: widget.currentUser.fullName,
-          waterTempC: temp,
-          waterPh: ph,
-          waterCondition: _waterCondition,
-          waterCleanliness: _waterCleanliness,
-          fishActivity: _fishActivity,
-          fishAppetite: _fishAppetite,
-          feedResponse: _feedResponse,
-          physicalCondition: _physicalCondition,
-          symptoms: _symptomsController.text.trim().isEmpty
-              ? 'Tidak ada kelainan terlihat'
-              : _symptomsController.text.trim(),
-          suspectedIssue: _suspectedIssueController.text.trim().isEmpty
-              ? 'Tidak ada'
-              : _suspectedIssueController.text.trim(),
-          mortalityCount: mortality,
-          resultStatus: _resultStatus,
-          notes: _notesController.text.trim().isEmpty
-              ? 'Pemeriksaan rutin kolam.'
-              : _notesController.text.trim(),
-        ),
-      );
+      setState(() => _isSubmitting = true);
+      try {
+        await widget.controller.syncCreateMonitoringToApi({
+          'pondId': pond.id,
+          'periodId': activePeriod?.id,
+          'waterTempC': temp,
+          'waterPh': ph,
+          'waterCondition': _waterCondition,
+          'fishActivity': _fishActivity,
+          'fishAppetite': _fishAppetite,
+          'mortalityCount': mortality,
+          'resultStatus':
+              _resultStatus == PondStatus.normal ? 'NORMAL' : 'ATTENTION',
+          'notes': notesText,
+          'recordedAt': _selectedDateTime.toUtc().toIso8601String(),
+        });
+      } catch (e) {
+        errorMsg = 'Gagal menyimpan monitoring ke server: $e';
+      } finally {
+        if (mounted) {
+          setState(() => _isSubmitting = false);
+        }
+      }
     }
 
     if (!mounted) return;
@@ -596,8 +593,17 @@ class _MonitoringFormSheetBodyState extends State<_MonitoringFormSheetBody> {
                   ),
                   const SizedBox(height: 20),
                   FilledButton(
-                    onPressed: _confirmAndSave,
-                    child: const Text('Simpan Monitoring'),
+                    onPressed: _isSubmitting ? null : _confirmAndSave,
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Simpan Monitoring'),
                   ),
                 ],
               ],

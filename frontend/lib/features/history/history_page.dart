@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lelequ/services/business_api_service.dart';
 
 import '../../shared/widgets/lelequ_app_bar.dart';
 
@@ -11,9 +12,92 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   String _selectedTab = 'Semua';
+  bool _isLoading = false;
+  String? _errorMessage;
+  List<Map<String, dynamic>> _stockMutations = const [];
+  List<Map<String, dynamic>> _orders = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  String get _apiCategory {
+    switch (_selectedTab) {
+      case 'Mutasi Stok':
+        return 'stock';
+      case 'Penjualan':
+        return 'sales';
+      default:
+        return 'all';
+    }
+  }
+
+  Future<void> _loadHistory() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final data = await BusinessApiService.instance.getHistoryReport(
+        category: _apiCategory,
+      );
+      if (!mounted) return;
+      setState(() {
+        _stockMutations = List<Map<String, dynamic>>.from(
+          (data['stockMutations'] as List?) ?? const [],
+        );
+        _orders = List<Map<String, dynamic>>.from(
+          (data['orders'] as List?) ?? const [],
+        );
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMessage = e.toString());
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  String _formatRupiah(int amount) {
+    final digits = amount.abs().toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < digits.length; i++) {
+      final reverseIndex = digits.length - i;
+      buffer.write(digits[i]);
+      if (reverseIndex > 1 && reverseIndex % 3 == 1) {
+        buffer.write('.');
+      }
+    }
+    return 'Rp$buffer';
+  }
+
+  String _formatTime(dynamic raw) {
+    if (raw == null) return '-';
+    final dt = DateTime.tryParse(raw.toString())?.toLocal();
+    if (dt == null) return '-';
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '${dt.day}/${dt.month}/${dt.year} $hh:$mm WIB';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final netStockKg = _stockMutations.fold<double>(0, (sum, m) {
+      final w = (m['weightKg'] as num?)?.toDouble() ?? 0;
+      return (m['type']?.toString().toUpperCase() == 'IN') ? sum + w : sum - w;
+    });
+    final completedRevenue = _orders
+        .where((o) => o['status']?.toString().toUpperCase() == 'SELESAI')
+        .fold<int>(
+          0,
+          (sum, o) => sum + ((o['totalAmount'] as num?)?.round() ?? 0),
+        );
     return Scaffold(
       backgroundColor: const Color(0xFFF3FBF5),
       appBar: const LeleQuAppBar(),
@@ -115,7 +199,10 @@ class _HistoryPageState extends State<HistoryPage> {
                     child: ChoiceChip(
                       label: Text(tab),
                       selected: isSelected,
-                      onSelected: (_) => setState(() => _selectedTab = tab),
+                      onSelected: (_) {
+                        setState(() => _selectedTab = tab);
+                        _loadHistory();
+                      },
                       selectedColor: const Color(0xFF14452F),
                       backgroundColor: Colors.white,
                       labelStyle: TextStyle(
@@ -134,6 +221,43 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
             ),
             const SizedBox(height: 12),
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: LinearProgressIndicator(minHeight: 3),
+              ),
+            if (_errorMessage != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEE2E2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.cloud_off_rounded,
+                      size: 18,
+                      color: Color(0xFFB91C1C),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Gagal memuat riwayat: $_errorMessage',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFB91C1C),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _loadHistory,
+                      child: const Text('Coba Lagi'),
+                    ),
+                  ],
+                ),
+              ),
 
             // Kartu Ringkasan Mutasi & Omzet
             Container(
@@ -158,16 +282,16 @@ class _HistoryPageState extends State<HistoryPage> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Total Mutasi Mei',
+                      const Text(
+                        'Net Mutasi Stok',
                         style: TextStyle(fontSize: 10, color: Colors.black54),
                       ),
                       Text(
-                        '+30 kg',
-                        style: TextStyle(
+                        '${netStockKg >= 0 ? '+' : ''}${netStockKg.toStringAsFixed(0)} kg',
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF14452F),
@@ -176,16 +300,16 @@ class _HistoryPageState extends State<HistoryPage> {
                     ],
                   ),
                   const Spacer(),
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
+                      const Text(
                         'Omzet Selesai',
                         style: TextStyle(fontSize: 10, color: Colors.black54),
                       ),
                       Text(
-                        'Rp1.375.000',
-                        style: TextStyle(
+                        _formatRupiah(completedRevenue),
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF1B6B3A),
@@ -198,98 +322,79 @@ class _HistoryPageState extends State<HistoryPage> {
             ),
             const SizedBox(height: 16),
 
-            // Grup Tanggal: Hari Ini — 26 Mei 2024
-            _buildDateHeader('Hari Ini — 26 Mei 2024', '1 Aktivitas'),
-            if (_selectedTab == 'Semua' || _selectedTab == 'Penjualan')
-              _buildHistoryCard(
-                icon: Icons.hourglass_bottom,
-                iconBg: const Color(0xFFEAF6EE),
-                iconColor: const Color(0xFF14452F),
-                title: 'Pesanan Diproses',
-                subtitle: 'Pak Budi • 20 kg',
-                time: '09:30 WIB',
-                footerIcon: Icons.local_shipping_outlined,
-                footerText: 'Persiapan pengemasan',
-                footerBadge: 'Sedang Disiapkan',
+            if ((_selectedTab == 'Semua' || _selectedTab == 'Penjualan') &&
+                _orders.isNotEmpty) ...[
+              _buildDateHeader(
+                'Riwayat Penjualan',
+                '${_orders.length} Aktivitas',
               ),
+              ..._orders.map((o) {
+                final status = (o['status'] ?? 'DIPROSES').toString();
+                final isDone = status == 'SELESAI';
+                final isCanceled = status == 'DIBATALKAN';
+                final weight = (o['weightKg'] as num?)?.toDouble() ?? 0;
+                final total = (o['totalAmount'] as num?)?.round() ?? 0;
+                return _buildHistoryCard(
+                  icon: isDone
+                      ? Icons.check_circle
+                      : isCanceled
+                          ? Icons.cancel_presentation
+                          : Icons.hourglass_bottom,
+                  iconBg: isDone
+                      ? const Color(0xFFD6F7DF)
+                      : const Color(0xFFEAF6EE),
+                  iconColor:
+                      isDone ? const Color(0xFF1B6B3A) : const Color(0xFF14452F),
+                  title: isDone
+                      ? 'Penjualan Selesai'
+                      : isCanceled
+                          ? 'Pesanan Dibatalkan'
+                          : 'Pesanan $status',
+                  titleBadge: o['paymentStatus']?.toString(),
+                  titleBadgeIsDanger: isCanceled,
+                  subtitle:
+                      '${o['customerName'] ?? '-'} (${weight.toStringAsFixed(0)} kg)',
+                  rightHighlight: isDone ? '+${_formatRupiah(total)}' : null,
+                  rightHighlightColor: const Color(0xFF1B6B3A),
+                  time: _formatTime(o['createdAt']),
+                  footerIcon: Icons.payments_outlined,
+                  footerText: (o['paymentMethod'] ?? 'COD').toString(),
+                  footerRightText: o['orderNumber']?.toString(),
+                );
+              }),
+            ],
 
-            // Grup Tanggal: Kemarin — 25 Mei 2024
-            _buildDateHeader('Kemarin — 25 Mei 2024', '2 Aktivitas'),
-            if (_selectedTab == 'Semua' || _selectedTab == 'Penjualan')
-              _buildHistoryCard(
-                icon: Icons.check_circle,
-                iconBg: const Color(0xFFD6F7DF),
-                iconColor: const Color(0xFF1B6B3A),
-                title: 'Penjualan Selesai',
-                titleBadge: 'Lunas',
-                subtitle: 'Bu Siti (15 kg)',
-                rightHighlight: '+Rp375.000',
-                rightHighlightColor: const Color(0xFF1B6B3A),
-                time: '16:15 WIB',
-                footerIcon: Icons.payments_outlined,
-                footerText: 'Pembayaran Tunai',
-                footerRightText: 'Nota #TRX-942',
+            if ((_selectedTab == 'Semua' || _selectedTab == 'Mutasi Stok') &&
+                _stockMutations.isNotEmpty) ...[
+              _buildDateHeader(
+                'Mutasi Stok',
+                '${_stockMutations.length} Aktivitas',
               ),
-            if (_selectedTab == 'Semua' || _selectedTab == 'Mutasi Stok')
-              _buildHistoryCard(
-                icon: Icons.add_box,
-                iconBg: const Color(0xFFD6F7DF),
-                iconColor: const Color(0xFF1B6B3A),
-                title: 'Stok Masuk',
-                subtitle: 'Panen Parsial Kolam Bioflok A1',
-                rightHighlight: '+50 kg',
-                rightHighlightColor: const Color(0xFF1B6B3A),
-                time: '08:00 WIB',
-                footerIcon: Icons.set_meal_outlined,
-                footerText: 'Lele ukuran konsumsi (8-10 ekor/kg)',
-              ),
-
-            // Grup Tanggal: 24 Mei 2024
-            _buildDateHeader('24 Mei 2024', '2 Aktivitas'),
-            if (_selectedTab == 'Semua' || _selectedTab == 'Mutasi Stok')
-              _buildHistoryCard(
-                icon: Icons.outbox,
-                iconBg: const Color(0xFFFFE5E5),
-                iconColor: const Color(0xFFC93B3B),
-                title: 'Stok Keluar',
-                subtitle: 'Pesanan Pak Budi',
-                rightHighlight: '-20 kg',
-                rightHighlightColor: const Color(0xFFC93B3B),
-                time: '14:30 WIB',
-                footerIcon: Icons.storefront_outlined,
-                footerText: 'Diambil Sendiri',
-                footerRightText: 'DO-8831',
-              ),
-            if (_selectedTab == 'Semua' || _selectedTab == 'Penjualan')
-              _buildHistoryCard(
-                icon: Icons.cancel_presentation,
-                iconBg: const Color(0xFFF0F4F1),
-                iconColor: Colors.black54,
-                title: 'Pesanan Dibatalkan',
-                titleBadge: 'Batal',
-                titleBadgeIsDanger: true,
-                subtitle: 'Pelanggan batalkan pesanan #ORD-068',
-                time: '11:00 WIB',
-                footerIcon: Icons.history,
-                footerText: 'Stok 10 kg dilepas kembali ke Kolam B2',
-              ),
-
-            // Grup Tanggal: 22 Mei 2024
-            _buildDateHeader('22 Mei 2024', '1 Aktivitas'),
-            if (_selectedTab == 'Semua' || _selectedTab == 'Penjualan')
-              _buildHistoryCard(
-                icon: Icons.verified,
-                iconBg: const Color(0xFFD6F7DF),
-                iconColor: const Color(0xFF1B6B3A),
-                title: 'Penjualan Selesai',
-                titleBadge: 'Transfer Bank',
-                subtitle: 'Catering Sedap (40 kg)',
-                rightHighlight: '+Rp1.000.000',
-                rightHighlightColor: const Color(0xFF1B6B3A),
-                time: '15:45 WIB',
-                footerIcon: Icons.account_balance,
-                footerText: 'BCA Ref: 78912401 • Terverifikasi Otomatis',
-              ),
+              ..._stockMutations.map((m) {
+                final isIn =
+                    (m['type']?.toString().toUpperCase() ?? 'IN') == 'IN';
+                final weight = (m['weightKg'] as num?)?.toDouble() ?? 0;
+                return _buildHistoryCard(
+                  icon: isIn ? Icons.add_box : Icons.outbox,
+                  iconBg: isIn
+                      ? const Color(0xFFD6F7DF)
+                      : const Color(0xFFFFE5E5),
+                  iconColor: isIn
+                      ? const Color(0xFF1B6B3A)
+                      : const Color(0xFFC93B3B),
+                  title: isIn ? 'Stok Masuk' : 'Stok Keluar',
+                  subtitle: (m['title'] ?? '-').toString(),
+                  rightHighlight:
+                      '${isIn ? '+' : '-'}${weight.toStringAsFixed(0)} kg',
+                  rightHighlightColor: isIn
+                      ? const Color(0xFF1B6B3A)
+                      : const Color(0xFFC93B3B),
+                  time: _formatTime(m['createdAt']),
+                  footerIcon: Icons.inventory_2_outlined,
+                  footerText: isIn ? 'Penambahan stok' : 'Pengeluaran stok',
+                );
+              }),
+            ],
 
             const SizedBox(height: 12),
 

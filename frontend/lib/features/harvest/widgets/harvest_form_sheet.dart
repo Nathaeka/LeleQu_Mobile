@@ -53,6 +53,7 @@ class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
   late TextEditingController _weightController;
   late TextEditingController _fishCountController;
   late TextEditingController _notesController;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -149,15 +150,25 @@ class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
 
     if (ok != true || !mounted) return;
 
-    final error = widget.controller.recordHarvest(
-      actor: widget.currentUser,
-      pondId: widget.pond.id,
-      harvestType: _harvestType,
-      harvestDate: _harvestDate,
-      fishCount: fishCount,
-      weightKg: weightKg,
-      notes: _notesController.text.trim(),
-    );
+    setState(() => _isSubmitting = true);
+    String? error;
+    try {
+      await widget.controller.syncCreateHarvestToApi({
+        'pondId': widget.pond.id,
+        'periodId': widget.activePeriod.id,
+        'harvestType': _harvestType == HarvestType.full ? 'FULL' : 'PARTIAL',
+        'fishCount': ?fishCount,
+        'weightKg': weightKg,
+        'notes': _notesController.text.trim(),
+        'harvestDate': _harvestDate.toUtc().toIso8601String(),
+      });
+    } catch (e) {
+      error = 'Gagal menyimpan panen ke server: $e';
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
 
     if (!mounted) return;
     if (error != null) {
@@ -327,12 +338,21 @@ class _HarvestFormSheetBodyState extends State<_HarvestFormSheetBody> {
               ),
               const SizedBox(height: 18),
               FilledButton(
-                onPressed: _submit,
-                child: Text(
-                  _harvestType == HarvestType.full && !isManager
-                      ? 'Ajukan Panen Seluruhnya'
-                      : 'Simpan ${_harvestType.label}',
-                ),
+                onPressed: _isSubmitting ? null : _submit,
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        _harvestType == HarvestType.full && !isManager
+                            ? 'Ajukan Panen Seluruhnya'
+                            : 'Simpan ${_harvestType.label}',
+                      ),
               ),
             ],
           ),

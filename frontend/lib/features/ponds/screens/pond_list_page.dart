@@ -144,60 +144,56 @@ class _PondListPageState extends State<PondListPage> {
               child: const Text('Batal'),
             ),
             FilledButton(
-              onPressed: () {
+              onPressed: () async {
                 if (!(formKey.currentState?.validate() ?? false)) return;
                 final maxCap =
                     double.tryParse(capacityKgController.text) ?? 700;
+                final opStatusApi = switch (opStatus) {
+                  PondOperationalStatus.persiapan => 'PERSIAPAN',
+                  PondOperationalStatus.pascaPanen => 'PASCA_PANEN',
+                  _ => 'AKTIF',
+                };
+                final payload = <String, dynamic>{
+                  'code': codeController.text.trim(),
+                  'name': nameController.text.trim(),
+                  'type': typeController.text.trim().isEmpty
+                      ? 'Bioflok'
+                      : typeController.text.trim(),
+                  'location': locationController.text.trim(),
+                  'maxCapacityKg': maxCap,
+                  'operationalStatus': opStatusApi,
+                };
 
-                if (editingPond != null) {
-                  widget.controller.updatePond(
-                    widget.currentUser,
-                    editingPond.copyWith(
-                      code: codeController.text.trim(),
-                      name: nameController.text.trim(),
-                      type: typeController.text.trim().isEmpty
-                          ? 'Bioflok'
-                          : typeController.text.trim(),
-                      category: category,
-                      operationalStatus: opStatus,
-                      location: locationController.text.trim(),
-                      maxCapacityKg: maxCap,
+                try {
+                  if (editingPond != null) {
+                    await widget.controller.syncUpdatePondToApi(
+                      editingPond.id,
+                      payload,
+                    );
+                  } else {
+                    await widget.controller.syncCreatePondToApi(payload);
+                  }
+                  if (ctx.mounted) Navigator.of(ctx).pop();
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        editingPond != null
+                            ? 'Kolam berhasil diperbarui.'
+                            : 'Kolam baru berhasil ditambahkan.',
+                      ),
+                      backgroundColor: AppColors.primaryDarkGreen,
                     ),
                   );
-                } else {
-                  widget.controller.addPond(
-                    widget.currentUser,
-                    Pond(
-                      id: 'pond-${DateTime.now().millisecondsSinceEpoch}',
-                      code: codeController.text.trim(),
-                      name: nameController.text.trim(),
-                      type: typeController.text.trim().isEmpty
-                          ? 'Bioflok'
-                          : typeController.text.trim(),
-                      location: locationController.text.trim(),
-                      category: category,
-                      maxCapacityKg: maxCap,
-                      operationalStatus: opStatus,
-                      status: PondStatus.normal,
-                      fishActivity: 'Belum Ada Tebaran',
-                      fishAppetite: 'Belum Ada Tebaran',
-                      feedResponse: 'Belum Ada Tebaran',
-                      physicalCondition: 'Siap Periode Baru',
-                      symptoms: 'Tidak ada',
-                      suspectedIssue: 'Tidak ada',
-                      healthSummaryNote:
-                          'Identitas kolam baru siap untuk penjadwalan Periode 1.',
-                      waterTempC: 28.0,
-                      waterPh: 7.2,
-                      waterClarity: 'Jernih Hijau',
-                      waterCleanliness: 'Bersih',
-                      waterNote: 'Kolam siap disiapkan.',
-                      lastMonitoredAt: DateTime.now(),
-                      lastMonitoredBy: widget.currentUser.fullName,
+                } catch (e) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Gagal menyimpan kolam: $e'),
+                      backgroundColor: AppColors.errorText,
                     ),
                   );
                 }
-                Navigator.of(ctx).pop();
               },
               child: const Text('Simpan'),
             ),
@@ -253,6 +249,46 @@ class _PondListPageState extends State<PondListPage> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (widget.controller.isSyncingFromApi)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: LinearProgressIndicator(minHeight: 3),
+              ),
+            if (widget.controller.lastApiSyncError != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.errorBackground,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.errorText.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.cloud_off_rounded,
+                      size: 18,
+                      color: AppColors.errorText,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Gagal sinkronisasi data server: ${widget.controller.lastApiSyncError}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.errorText,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: widget.controller.syncFromApi,
+                      child: const Text('Coba Lagi'),
+                    ),
+                  ],
+                ),
+              ),
             // Ringkasan atas
             Wrap(
               spacing: 10,
@@ -373,11 +409,15 @@ class _PondListPageState extends State<PondListPage> {
                             ),
                           ),
                           TextButton(
-                            onPressed: () {
-                              final err = widget.controller.confirmHarvestRecord(
-                                widget.currentUser,
-                                h.id,
-                              );
+                            onPressed: () async {
+                              String? err;
+                              try {
+                                await widget.controller
+                                    .syncConfirmHarvestToApi(h.id);
+                              } catch (e) {
+                                err = 'Gagal konfirmasi panen: $e';
+                              }
+                              if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
