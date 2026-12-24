@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../features/auth/sign_up_page.dart';
 import '../../services/auth_service.dart';
 import '../../shared/layouts/app_shell.dart';
 import '../../shared/navigation/main_wrapper.dart';
@@ -13,8 +14,8 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _usernameController = TextEditingController(text: 'bambang');
-  final _passwordController = TextEditingController(text: 'bambang123');
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _isLoading = false;
 
@@ -64,7 +65,8 @@ class _LoginPageState extends State<LoginPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          result.errorMessage ?? 'Login gagal. Periksa kembali kredensial Anda.',
+          result.errorMessage ??
+              'Login gagal. Periksa kembali kredensial Anda.',
         ),
       ),
     );
@@ -305,10 +307,9 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 18),
                     GestureDetector(
                       onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Fitur registrasi akun segera hadir'),
-                          ),
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const SignUpPage()),
                         );
                       },
                       child: RichText(

@@ -7,11 +7,7 @@ class AuthResult {
   final UserModel? user;
   final String? errorMessage;
 
-  const AuthResult._({
-    required this.success,
-    this.user,
-    this.errorMessage,
-  });
+  const AuthResult._({required this.success, this.user, this.errorMessage});
 
   factory AuthResult.ok(UserModel user) =>
       AuthResult._(success: true, user: user);
@@ -71,10 +67,7 @@ class AuthService {
       final response = await ApiClient.instance.post(
         '/auth/login',
         auth: false,
-        body: {
-          'username': cleanUsername,
-          'password': cleanPassword,
-        },
+        body: {'username': cleanUsername, 'password': cleanPassword},
       );
 
       if (response is! Map<String, dynamic>) {
@@ -91,6 +84,61 @@ class AuthService {
       final user = userFromJson(userJson);
       _currentUser = user;
       return AuthResult.ok(user);
+    } on ApiException catch (e) {
+      return AuthResult.failure(e.message);
+    } catch (e) {
+      return AuthResult.failure('Gagal terhubung ke server: $e');
+    }
+  }
+
+  Future<AuthResult> register({
+    required String username,
+    required String password,
+    required String fullName,
+    String? email,
+    String? phone,
+    String? jobTitle,
+  }) async {
+    final cleanUsername = username.trim();
+    final cleanFullName = fullName.trim();
+    final cleanEmail = email?.trim() ?? '';
+    final cleanPhone = phone?.trim() ?? '';
+    final cleanJobTitle = jobTitle?.trim() ?? '';
+
+    if (cleanFullName.isEmpty) {
+      return AuthResult.failure('Nama lengkap wajib diisi.');
+    }
+    if (cleanUsername.isEmpty) {
+      return AuthResult.failure('Username wajib diisi.');
+    }
+    if (password.length < 6) {
+      return AuthResult.failure('Password minimal 6 karakter.');
+    }
+
+    try {
+      final response = await ApiClient.instance.post(
+        '/auth/register',
+        auth: false,
+        body: {
+          'username': cleanUsername,
+          'password': password,
+          'fullName': cleanFullName,
+          if (cleanEmail.isNotEmpty) 'email': cleanEmail,
+          if (cleanPhone.isNotEmpty) 'phone': cleanPhone,
+          if (cleanJobTitle.isNotEmpty) 'jobTitle': cleanJobTitle,
+        },
+      );
+
+      if (response is! Map<String, dynamic>) {
+        return AuthResult.failure('Format respons registrasi tidak valid.');
+      }
+
+      final userJson = response['user'];
+      if (userJson is! Map<String, dynamic>) {
+        return AuthResult.failure('Data pengguna tidak lengkap.');
+      }
+
+      return AuthResult.ok(userFromJson(userJson));
     } on ApiException catch (e) {
       return AuthResult.failure(e.message);
     } catch (e) {

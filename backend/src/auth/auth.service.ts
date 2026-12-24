@@ -1,15 +1,17 @@
-﻿import { Injectable, UnauthorizedException } from '@nestjs/common';
+﻿import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
+import { UserRole } from '@prisma/client';
+import { RegisterDto } from './dto/register.dto';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
-  ) {}
+  ) { }
 
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({
@@ -45,6 +47,49 @@ export class AuthService {
         email: user.email,
         role: user.role,
       },
+    };
+  }
+
+  async register(dto: RegisterDto) {
+    const existingUser = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { username: dto.username },
+          ...(dto.email ? [{ email: dto.email }] : []),
+        ],
+      },
+    });
+
+    if (existingUser) {
+      throw new ConflictException('Username atau email sudah terdaftar');
+    }
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+
+    const user = await this.prisma.user.create({
+      data: {
+        username: dto.username,
+        passwordHash,
+        fullName: dto.fullName,
+        email: dto.email,
+        phone: dto.phone,
+        jobTitle: dto.jobTitle ?? 'Pegawai',
+        role: UserRole.EMPLOYEE,
+      },
+      select: {
+        id: true,
+        username: true,
+        fullName: true,
+        email: true,
+        phone: true,
+        jobTitle: true,
+        role: true,
+        createdAt: true,
+      },
+    });
+
+    return {
+      message: 'Registrasi berhasil',
+      user,
     };
   }
 
