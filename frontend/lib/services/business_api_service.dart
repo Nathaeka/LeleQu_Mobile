@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:lelequ/core/network/api_client.dart';
 
 class BusinessApiService {
@@ -77,6 +79,19 @@ class BusinessApiService {
       queryParameters: {'period': period},
     );
     return Map<String, dynamic>.from(data as Map);
+  }
+
+  Future<Uint8List> exportMonthlyRecapExcel({
+    required int year,
+    required int month,
+  }) {
+    return ApiClient.instance.getBytes(
+      '/reports/monthly-recap/export',
+      queryParameters: {
+        'year': year.toString(),
+        'month': month.toString(),
+      },
+    );
   }
 
   Future<Map<String, dynamic>> getHistoryReport({

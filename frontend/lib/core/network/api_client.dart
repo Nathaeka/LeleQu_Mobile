@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -91,6 +92,25 @@ class ApiClient {
     final headers = await _buildHeaders(auth: auth);
     final response = await _httpClient.get(uri, headers: headers);
     return _handleResponse(response);
+  }
+
+  Future<Uint8List> getBytes(
+    String path, {
+    Map<String, String>? queryParameters,
+    bool auth = true,
+  }) async {
+    final uri = _buildUri(path, queryParameters);
+    final headers = await _buildHeaders(auth: auth);
+    headers['Accept'] = '*/*';
+    final response = await _httpClient.get(uri, headers: headers);
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response.bodyBytes;
+    }
+    _handleResponse(response);
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: 'Gagal mengunduh file (HTTP ${response.statusCode}).',
+    );
   }
 
   Future<dynamic> post(

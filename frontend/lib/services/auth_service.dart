@@ -28,6 +28,9 @@ class AuthService {
   UserModel? _currentUser;
   UserModel? get currentUser => _currentUser;
 
+  bool _isAdmin = false;
+  bool get isAdmin => _isAdmin;
+
   static UserRole _parseRole(String? rawRole) {
     switch (rawRole?.toUpperCase()) {
       case 'ADMIN':
@@ -90,6 +93,7 @@ class AuthService {
       await TokenStorage.instance.saveToken(token);
       final user = userFromJson(userJson);
       _currentUser = user;
+      _isAdmin = userJson['role']?.toString().toUpperCase() == 'ADMIN';
       return AuthResult.ok(user);
     } on ApiException catch (e) {
       return AuthResult.failure(e.message);
@@ -108,6 +112,7 @@ class AuthService {
       final response = await ApiClient.instance.get('/auth/me');
       if (response is Map<String, dynamic>) {
         _currentUser = userFromJson(response);
+        _isAdmin = response['role']?.toString().toUpperCase() == 'ADMIN';
         return _currentUser;
       }
       return null;
