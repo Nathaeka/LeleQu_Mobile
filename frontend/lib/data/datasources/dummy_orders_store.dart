@@ -365,7 +365,6 @@ class DummyOrdersStore extends ChangeNotifier {
     };
   }
 
-  // Assisted-by: Antigravity:gemini-4-neon (2026-12-22)
   Future<void> syncFromApi({bool includeAdminReports = true}) async {
     if (_isSyncing) return;
     _isSyncing = true;
@@ -485,7 +484,6 @@ class DummyOrdersStore extends ChangeNotifier {
     );
   }
 
-  // Assisted-by: Antigravity:gemini-4-neon (2026-12-22)
   Future<void> addOrder(Map<String, dynamic> newOrder) async {
     final weightKg = _parseWeightKg(newOrder['weight']);
     final pricePerKg = _parseIntAmount(
