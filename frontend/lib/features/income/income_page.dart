@@ -1,5 +1,11 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:lelequ/services/auth_service.dart';
 import 'package:lelequ/services/business_api_service.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../shared/widgets/lelequ_app_bar.dart';
 
@@ -18,6 +24,9 @@ class _IncomePageState extends State<IncomePage>
   late final AnimationController _chartController;
 
   bool _isLoading = false;
+  bool _isExporting = false;
+  int _exportYear = DateTime.now().year;
+  int _exportMonth = DateTime.now().month;
   String? _errorMessage;
   int _totalRevenue = 0;
   double _totalWeightKg = 0;
@@ -74,6 +83,71 @@ class _IncomePageState extends State<IncomePage>
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  static const List<String> _monthNames = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+
+  Future<void> _exportMonthlyRecap() async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+
+    try {
+      final bytes = await BusinessApiService.instance.exportMonthlyRecapExcel(
+        year: _exportYear,
+        month: _exportMonth,
+      );
+      final monthPadded = _exportMonth.toString().padLeft(2, '0');
+      final filename = 'rekap-bulanan-lelequ-$_exportYear-$monthPadded.xlsx';
+      const mimeType =
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+      final XFile xFile;
+      if (kIsWeb) {
+        xFile = XFile.fromData(
+          bytes,
+          name: filename,
+          mimeType: mimeType,
+        );
+      } else {
+        final dir = await getTemporaryDirectory();
+        final file = File('${dir.path}/$filename');
+        await file.writeAsBytes(bytes, flush: true);
+        xFile = XFile(file.path, name: filename, mimeType: mimeType);
+      }
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [xFile],
+          text:
+              'Rekap Bulanan LeleQu - ${_monthNames[_exportMonth - 1]} $_exportYear',
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal export Excel: $e'),
+          backgroundColor: const Color(0xFFB91C1C),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
       }
     }
   }
@@ -194,6 +268,131 @@ class _IncomePageState extends State<IncomePage>
               ),
             ),
             const SizedBox(height: 14),
+            if (AuthService.instance.isAdmin) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFDDF3E4)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Export Rekap Bulanan (.xlsx)',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF14452F),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: DropdownButtonFormField<int>(
+                            initialValue: _exportMonth,
+                            isDense: true,
+                            decoration: InputDecoration(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            items: List.generate(12, (index) {
+                              final monthNum = index + 1;
+                              return DropdownMenuItem(
+                                value: monthNum,
+                                child: Text(
+                                  _monthNames[index],
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              );
+                            }),
+                            onChanged: _isExporting
+                                ? null
+                                : (val) {
+                                    if (val != null) {
+                                      setState(() => _exportMonth = val);
+                                    }
+                                  },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 2,
+                          child: DropdownButtonFormField<int>(
+                            initialValue: _exportYear,
+                            isDense: true,
+                            decoration: InputDecoration(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            items: List.generate(5, (index) {
+                              final year = DateTime.now().year - index;
+                              return DropdownMenuItem(
+                                value: year,
+                                child: Text(
+                                  year.toString(),
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              );
+                            }),
+                            onChanged: _isExporting
+                                ? null
+                                : (val) {
+                                    if (val != null) {
+                                      setState(() => _exportYear = val);
+                                    }
+                                  },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          onPressed: _isExporting ? null : _exportMonthlyRecap,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF184D35),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          icon: _isExporting
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.download_rounded, size: 16),
+                          label: Text(
+                            _isExporting ? 'Proses' : 'Excel',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
             if (_isLoading)
               const Padding(
                 padding: EdgeInsets.only(bottom: 12),
